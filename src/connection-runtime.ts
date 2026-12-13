@@ -27,7 +27,9 @@ export interface RuntimeConnectionModule {
   readonly HostConnectionService: new (
     ctx: Context,
     trustedHosts: readonly string[],
-    browserAuth: unknown,
+    /** 0.3.0 起删除：BrowserAuth 迁出到 @deepseek-ai/dsh-host-authentication-token，
+     *  构造器收窄为 `(ctx, trustedHosts)`（§5.19）。旧代际 adapter 仍传三参。 */
+    browserAuth?: unknown,
   ) => RuntimeConnection
   readonly API_PATH: string
   /**
@@ -36,6 +38,12 @@ export interface RuntimeConnectionModule {
    * generation seam (§5.9).
    */
   readonly CONNECT_PATH?: string
+  /**
+   * 0.3.0 only: the pluggable credential-registry service class
+   * (`connection.authentication`). Its presence is the carrier-neutral-030
+   * generation seam (§5.19/§5.20) — earlier generations do not export it.
+   */
+  readonly ConnectionAuthentication?: new (ctx: Context) => unknown
 }
 
 /**

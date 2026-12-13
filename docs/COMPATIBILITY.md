@@ -127,6 +127,17 @@ allowedRuntime.includes(runtime) && allowedConnection.includes(connection)
 
 该 adapter 的 register seam 是针对 0.1.5 契约的局部兼容层，不是对 DSH 本体的永久 monkey patch；未来上游修复后，应以源码/实测/无副作用三条证据重新评估是否退役。
 
+### 3.3 `carrier-neutral-030` adapter
+
+`carrier-neutral-v5` 负责：
+
+- 复刻官方 0.3.0 apply 结构：`new ConnectionAuthentication(ctx)` → `ctx.inject(["connection.authentication"])` → 二参 `HostConnectionService` → `inject(["webServer"])` 注册 `auth:"required"` `/api` route
+- trusted-network 语义化为一个 credential provider：恒 admit owner `browserPeer`；栅栏由官方 `webserver/authorize` listener 与 service 的 `isTrustedRequest` 保持（Replacement 零栅栏代码）
+- `/api` route 的 admission Peer 由 webserver `authorize` 管道传入 handler 第 3 参（webserver 0.3.0 起 route 缺省 `auth:"required"`）
+- `?token=` mount-preserving 303 清理与 `webserver/entry-url` 贡献复刻官方 authentication-token listener 形态（无 cookie 铸造、无 launch-token 校验）
+- 不复刻 `/connect` 交换通道、不注入 recovery global（两者随 BrowserAuth/SyncedConfig 迁移，0.3.0 connection 包已不暴露）
+- 代际 seam 守卫双向可判：`ConnectionAuthentication`/`CONNECT_PATH` 导出在场 + `authorizeConnect`/`requestRejection` 方法缺席（0.2.1 模块两法俱在、0.3.0 两法俱无）
+
 ## 4. Client variant seam
 
 `scripts/build-client-variants.mjs` 从各 exact dev source 生成 dispatcher：
@@ -137,6 +148,7 @@ allowedRuntime.includes(runtime) && allowedConnection.includes(connection)
 | `carrier-neutral-v2` | `@deepseek-ai/dsh-client-connection@0.1.5-rc.1/client` | profile global = `carrier-neutral-v2` |
 | `carrier-neutral-v3` | `@deepseek-ai/dsh-client-connection@0.1.7-rc.2/client` | profile global = `carrier-neutral-v3`（服务 v3 全部 pair，见 §5.5） |
 | `carrier-neutral-v4` | `@deepseek-ai/dsh-client-connection@0.2.1-rc.1` 的 `lib/client.browser.js`（0.2.1 拆分 browser/node 入口；`require.resolve` 默认 conditions 命中 node 入口，构建脚本经 package.json 定位浏览器入口） | profile global = `carrier-neutral-v4` |
+| `carrier-neutral-v5` | `@deepseek-ai/dsh-client-connection@0.3.0-rc.1` 的 `lib/client.browser.js`（0.3.0 起 minified 单行形态；提取按形态自动分支，锚点 `factory:require=>{`/`exports.apply=apply`/`exports.inject=inject`/`return module.exports` 各恰一次；bundle 不再消费 `__DSH_CONNECTION_RECOVERY__`） | profile global = `carrier-neutral-v5` |
 
 构建和测试要求：
 
@@ -570,6 +582,55 @@ allowedRuntime.includes(runtime) && allowedConnection.includes(connection)
 
 第 6 条（真实 DSH 0.2.2-rc.5 宿主 active checklist）已在 2026-11-19 的 DSH Web `0.2.2-rc.5` 宿主（Host A pnpm runtime 形态，同日 rc.3 → rc.5 升级轮）通过：启动日志出现 BrowserAuth 跳过横幅恰一次，未携带 token 的 `GET /` 返回 200，`skipping profile bundle` 为 0；journal 无 `did not activate` / `waiting for service`。
 
+### 5.19 审计记录：`0.3.0-rc.1` 判为 CONTRACT-CHANGED，需新代际（2026-12-12）
+
+结论：**`0.3.0-rc.1` 未通过 §5.1，按 §5.2 需要新代际**（第三次实质契约演进，继 0.1.7/0.2.1 之后）。本轮完成四面源码级审计并按 §5.20 实现新代际 `carrier-neutral-v5`；0.3.0 宿主上 0.4.12 插件继续安静休眠（fail-closed，官方行为分毫不变）。
+
+审计方法：`npm run audit-candidate -- 0.3.0-rc.1`（基准自动取 `0.2.2-rc.5`，机器初判 CONTRACT-CHANGED，退出码 3）；随后对保留的审计目录逐包 `diff` 人工定性，并浅 clone 上游 `dsh-v0.2.2-rc.5`/`dsh-v0.3.0-rc.1` 两 tag 做源码层对照（npm tarball 自 0.2.2-rc.2 起随附 `src/`，lib+src 双通道印证）。逐包结果：
+
+| 包 | 0.2.2-rc.5 → 0.3.0-rc.1 差异 | 人工定性 |
+| --- | --- | --- |
+| `@deepseek-ai/dsh-client-connection`（被替换对象 + client variant 源） | `lib/index.js` 650 行 diff：`src/browser-auth.ts`/`lib/types/browser-auth.d.ts` 删除（BrowserAuth 类 334 行整体迁出）→ 新增 `src/authentication.ts`（`ConnectionAuthentication` provider registry，Service 子类，服务名 `connection.authentication`）；`HostConnectionService` 构造器 `(ctx, trustedHosts, browserAuth)` → `(ctx, trustedHosts)`（`this.browserAuth` → `this.authentication = ctx["connection.authentication"]`）；`requestRejection()`/`admitConnection()`/`publishPeer()`/`authorizeConnect()`/`authorizeIndex()`/`authenticatedUrl()`/`peers` Map 全部删除；`isTrusted()` 改名 `isTrustedRequest()`；`admit()` 认证改走 `authentication.authenticate(request)`；构造时新增 `ctx.on("webserver/authorize", …)` listener（栅栏 + 凭据两段式 admission）；`/connect` exact route 不再由 apply 注册（`CONNECT_PATH` 导出保留）；apply：`async` → sync、`inject = ["credentials"]` → `[]`、先 `new ConnectionAuthentication(ctx)` 再 `ctx.inject(["connection.authentication"], …)` 两层注入、`/api` route 新增 `auth: "required"` 且 handler 改 `(req, res, peer)`（peer 由 webserver 管道传入）、`webserver/index-inject` 订阅（recovery global 挂载）删除；config：`cookieMaxAgeDays` 删除、`recovery` 变 `.volatile()`、新增 `followBrowserNetwork`；`lib/client.browser.js` 由 pretty 改 minified 单行（44203B），`__DSH_CONNECTION_RECOVERY__` global 消费消失（`__DSH_TRANSPORT__` 与 ModuleLoader id 形态保留；client `apply(ctx, config)` 加 SyncedConfig 第二参，recovery 改走 `config.recovery.get()`）；bridge 对 GET/HEAD 强制 buffered request（防御性收窄；`requestBodyMode` 实现未变、GET/HEAD exact streaming 组合不存在，语义等价） | **替换面实质重构 [阻断]** |
+| `@deepseek-ai/dsh-host-webserver`（DI/web carrier 契约） | `lib/index.js` 181 行 diff：route/fallback 支持 `auth` 字段（`authPolicy`：函数 / `"anonymous"` / 缺省 `"required"`——**默认全部 route 要求鉴权**）；`authorize(request, auth)` 经 `ctx.bail(this, "webserver/authorize", request, policy)`（无 listener 时 anonymous 放行 / required 503 deny）；handler 签名 `(req, res)` → `(req, res, admission.peer)`，upgrade 同加 peer 尾参；`index-inject` emit 改 `ctx.emit(this, "webserver/index-inject", table, peer)`（listener 参数不变） | 代码 diff [阻断]（Replacement 必须复刻 authorize 管道） |
+| `@deepseek-ai/dsh-scope`（admit/Peer 来源） | 仅 package.json/README/docs | 无阻断 |
+| `@deepseek-ai/dsh-invariants` | 两侧均未发布（该线停更延续，无对比物，非差异） | — |
+| `@deepseek-ai/dsh-host-frontend-static` | `lib/index.js` 64 行 diff：`serveStatic` 的 `authorizeIndex` 回调参数删除；索引鉴权改为 `registerFallback` 的 `auth` 函数（索引/根 → `"required"`、其它静态文件 → `"anonymous"`）；`renderIndex` 的 `peer ?? ctx.connection.browserPeer` fallback → 管道保证的 `pagePeer`（`browserPeer` 消费消失） | 代码 diff [阻断]（v4 的 trusted-auth stub `authorizeIndex` 消费面不复存在） |
+| `@deepseek-ai/dsh-app-boot`（boot 层，profile patch 读取） | `lib/index.js` 9305 行 diff（内联 yaml 解析器升级 + config-schema 收集/文档化重构）；新增 `src/include-filename.ts`（Include 文件名归一面）；`readProfilePatches`/`loadOverlayPatches`/`reportSkippedBundles` 契约保留；`unmetRequirements`（engines.dsh 独自决定 + `includePrerelease` 宽松判定）**逐字一致** | 代码 diff（profile patch 读取链契约不变）[非阻断于门控面] |
+| `@deepseek-ai/dsh-web-app`（浏览器壳 + 官方 patch） | `cordis.patch.yml` diff 全部为非 connection 行（新增 typert-loader/shared-texture/tool-session-control/mcp-account、cordis-inspect-providers 移动、注释改写）+ **connection 行后新增 `- id: authentication-token`（`@deepseek-ai/dsh-host-authentication-token`）**；presets 四件增删非 connection 行（新增 `chat.patch.yml`）。**connection 行本体逐字段一致**（id/name/inject:[webStartup]/config.trustedHosts 表达式未动）；`lib/index.js` 79 行 diff：启动 URL 打印从 `ctx.inject(["connection"])` + `connection.authenticatedUrl()` 改为 `ctx.emit(ctx.webServer, "webserver/entry-url", appRootUrl(), entries)` 事件收集（`{label, url, open}` 表） | connection 行零漂移；机械「漂移」判定为截取窗口误报（`extractConnectionRow` 截到下一个 `- id:`，0.3.0 新增的 authentication-token 行落入窗口——脚本窗口语义不变、本轮不修 scripts/，人工核证逐字段一致为准）；authentication-token 行即 BrowserAuth 本体新家（`inject: ["connection", "connection.authentication", "credentials"]`，注册 cookie provider、`/connect` route（auth: anonymous）、`?token=` 303 清理 listener、`webserver/upgrade` listener、`webserver/entry-url` listener） |
+| `@deepseek-ai/dsh`（runtime 本体，探针第一锚点） | `lib/bin.js`/`lib/profile-boot.js`/`src/args.ts`/`src/bin.ts`/`src/profile-boot.ts` 越出良性白名单（Desktop CLI/启动参数演进）；5 个 chunk 哈希重命名且内容有差异；大量 upgrade-guide/用户文档/docs png 新增（`.md`/png 类非代码）；loader seam 抽查 **5/5 chunk `resolveSync` 用法逐行一致** | loader seam 零变化 [非阻断]；runtime diff 越出白名单 [阻断→随整体走新代际] |
+
+cordis 4 装载面（gate 三表达式与宿主守卫的依赖）**零漂移**：runtime 捆绑 `@deepseek-ai/cordis ~4.1.0 → ~4.2.0`、`cordis-plugin-loader ~1.1.0 → ~1.2.0`、`cordis-plugin-include ~1.1.0 → ~1.2.0`（tarball package.json 实证）；loader 1.2.0 的 `!!js` 求值（`evaluate = new Function("ctx","expr","with (ctx) { return eval(expr) }"）`、`interpolate`/`isJsExpr`、`ModuleLoader.fromInternal` 的 `version` 属性（v1/v2 判定）与 `resolveSync` 参数反转处理均与 devDep 1.0.3 同构；`Symbol.for("cordis.entry")`、`Entry.parent/tree/options`、`disabled` 的 `!!js` 求值路径、`tree.resolve()` 保留（Entry 类逐行对照）；cordis 4.2.0 的 `_resolve` 事件参数形态（可选 `thisArg` 前缀）与 4.0.4 的 `dispatch` 同构（`webserver/authorize` bail、`emit(this, …)`、`waterfall(this, …)` 在 4.0.4 下同样可解析——组合测试按 §5.20 别名双轨以 4.2.0 实证）；app-boot `unmetRequirements` 逐字一致 ⇒ **`engines.dsh` 独自决定语义不变、地板判定与预期一致（不动）**。
+
+对 §5.2 新代际（`carrier-neutral-v5`）的影响面事实清单（§5.20 逐条落实）：
+
+1. **host adapter**：官方 0.3.0 apply 结构 = `new ConnectionAuthentication(ctx)` → `ctx.inject(["connection.authentication"])` → 二参 `new HostConnectionService(ctx, trustedHosts)`（构造内注册 webserver/authorize listener + 自建 browserPeer）→ `inject(["webServer"])` 注册 `auth:"required"` `/api` route（handler `(req,res,peer)`，peer 缺席/连接已毁静默返回，`waterfall("connection/request")` 包裹 `bridge(req,res,fetchHandler,peer,maxRequestBodyBytes)`）。Replacement 复刻同结构，**trusted-network 语义化为一个 credential provider**（`authentication.register({ authenticate: () => connection.browserPeer })`，直接返回 `Peer | undefined`）——栅栏由官方 authorize listener 与 service 的 `isTrustedRequest` 保持，Replacement 零栅栏代码。
+2. **patch 模板**：官方 0.3.0 connection 行逐字段未变 ⇒ 第三行 `trusted-connection-030` 注入面与 021 行逐字一致（inject webStartup、config.trustedHosts 读 `ctx.webStartup.trustedHosts`）；代际区分只落在行绑定集合（v5 行仅 carrier-neutral-v5）。
+3. **client variant**：官方 browser bundle 改 minified 单行且不再消费 recovery global ⇒ 新 variant `rc30` 锚定 0.3.0-rc.1 `lib/client.browser.js`（minified 提取分支：`factory:require=>{`/`exports.apply=apply`/`return module.exports}` 锚点各恰一次），`requiresRecoveryGlobal: false`。
+4. **跳过对象的变化**：0.3.0 的 BrowserAuth = authentication-token 插件行（cookie provider + `/connect` route + `?token=` 303 清理 + entry-url + upgrade listener）。Replacement 禁用官方 connection 行，authentication-token 行保持 enabled 时会因 `connection.authentication` registry 由 Replacement 提供、且 trusted provider 恒 admit 而无害；但为对齐「跳过 BrowserAuth」语义，激活宿主上建议同时禁用 authentication-token 行（该行在 0.2.x 宿主不存在，无跨代际影响）。`/connect` 与 `authorizeIndex` 消费面随其迁移不再由 connection 包暴露——v5 不复刻 `/connect`（launch-token 交换是身份层功能，随 BrowserAuth 一起被跳过）；`?token=` 清理与 entry-url 由 v5 adapter 复刻官方 listener 形态（无 cookie 铸造）。
+5. **scope 链**：0.3.0 connection peer `dsh-scope@0.3.0-rc.1`，其消费面（`createScope`）与 0.1.7-rc.2 逐字节一致（本轮 audit：仅 package.json/README/docs），rc301 fixture 共享 hoisted scope 副本无行为差异——rc20/rc202/rc211 先例。
+
+### 5.20 收编记录：新增 `carrier-neutral-v5` 代际服务 `0.3.0-rc.1`（2026-12-12）
+
+结论：**按 §5.2 新增代际并实现完毕**（0.5.0 时代的源码树，版本号不变更——发版主人定）：新 host adapter `carrier-neutral-030`、新 client variant `rc30`、bundle patch 三行代际拆分、`*-rc301` 真实 npm fixture 与全套组合测试。§5.1 第 1–5 条由实现 + 测试满足；第 6 条（真实 0.3.0-rc.1 宿主 active checklist）待宿主升级后按 DESIGN 清单执行并回填 §6/§7.7。
+
+实现要点（与 §5.19 影响面清单逐条对应）：
+
+1. **host adapter（`src/adapters/carrier-neutral-030.ts`）**：逐行复刻官方 0.3.0 apply 结构——`new ConnectionAuthentication(ctx)`（loader import 的 runtime module 导出）→ 二参 `HostConnectionService` → trusted credential provider 注册（恒 admit owner `browserPeer`，栅栏在官方 authorize listener 内）→ `auth:"required"` `/api` prefix route（handler `(req, res, peer)` 静默守卫 + `connection/request` 瀑布 + `bridgeWithPeer`）；`register()` carrier 绑定包装与 017/021 同款（0.3.0 的 `owner.get("webServer")` 判空 throw 形态不变，405 修复语义延续）；代际 seam 守卫 = `ConnectionAuthentication` 导出在场 + `CONNECT_PATH` 常量在场 + `authorizeConnect`/`requestRejection` 方法**缺席**（0.2.1 模块两法俱在，0.3.0 两法俱无——双向可判）+ `admit()`/`requestBodyMode` 在场 + `browserPeer`/`authentication.register` 在场。
+2. **bridge（`src/bridge.ts`）**：零改动——`bridgeWithPeer` 签名与 0.3.0 官方 `bridge(req, res, fetchHandler, peer, maxRequestBodyBytes)` 一致；官方 0.3.0 对 GET/HEAD 的 buffered 收窄属防御性（GET/HEAD exact streaming 组合不存在，`requestBodyMode` 实现未变），语义等价记录在案。
+3. **patch 三行拆分（`write-patch.mjs` + `gate.ts`）**：`trusted-connection-030` 行注入面与 021 行逐字一致（官方 0.3.0 connection 行未变），绑定集合仅 v5；**legacy 行绑定从「active 集合排除 v4」的排除式改为包含式显式列表（v1/v2/v3）**——排除式在 v5 加入 active 后会静默扩大旧行服务范围（0.3.0 pair 上 legacy 行误放行，本轮 partition 测试红灯实证后修正）；三集合互斥由 patch.test 分区断言锁定。
+4. **client variant（`build-client-variants.mjs`）**：`rc30` 锚定 devDep `dsh-client-connection-rc30@npm:@deepseek-ai/dsh-client-connection@0.3.0-rc.1` 的 `lib/client.browser.js`；提取逻辑按形态自动分支（minified：`factory:require=>{` marker、`exports.apply=apply`/`exports.inject=inject`/`return module.exports` 锚点、`return module.exports}});` 收尾；pretty 分支原样保留服务 rc12/rc15/rc17/rc21）。
+5. **组合测试宿主同版本三件套（别名双轨）**：devDeps 新增 `cordis-rc30`（cordis 4.2.0）/`loader-rc30`（1.2.0）/`include-rc30`（1.2.0）——0.3.0 宿主捆绑版本；compose helper 增加 `cordisModules` 注入参数（默认仍用仓库 devDep 4.0.4 三件，旧代际测试路径零变化），v5 循环（active-generations / npm-flat-generations）传别名三件。
+6. **fixture（`tests/fixtures/registry.mjs`）**：`*-rc301` 别名安装真实 0.3.0-rc.1 的 connection/frontend-static/webserver；scope 论证见 §5.19 第 5 条。
+
+第 4–5 条测试证据（本轮新增/扩展，全量数字见 §6）：
+
+- patch 结构断言（`tests/patch.test.mjs`）：三行插入结构与求值行为——v5 pair 仅 030 行激活（legacy/021 行 disabled）、v4 pair 上 030 行拒绝、v3 pair 上 030 行拒绝、0.3.0 pair 的官方行探针与 config 表达式。
+- gate 真值矩阵（`tests/gate.test.mjs`）：`0.3.0-rc.1` 精确对正例（含 evaluateGate）由 GATE_VERSIONS 循环自动覆盖；相邻对混合负例（0.2.2-rc.5 ↔ 0.3.0-rc.1 双向）由 fixture 登记表相邻对循环自动覆盖（必须 dormant）。
+- 真实 npm fixture 组合（`active-generations` / `npm-flat-generations` 循环）：full active checklist 用真实 0.3.0-rc.1 包 + 宿主同版本 cordis 4.2.0 三件套——行状态（官方行 disabled、030 行 enabled、其余两行 disabled）、index profile marker `carrier-neutral-v5`、**无 recovery global**、mount-preserving 303 `./`、dedicated RPC 200 + peer、瀑布可见性、streaming Fetch、evil host 403（authorize 管道）、**`/connect` 不再是交换端点（404）**；跨代际混合双向 dormant。
+- `tests/manifest.test.mjs`：rc301 保持 fixture-only 别名；rc30 构建锚精确 pin（`PROFILE_BUILD_ALIASES` 表驱动自动覆盖）。
+
+第 6 条（真实 DSH 0.3.0-rc.1 宿主 active checklist）：待宿主升级后按 DESIGN 清单执行；预期断言 = 横幅逐字输出、无 token `GET /` 200、伪造 Host 403、`/?token=x` 303 `./`、`/connect` 无交换端点、本 boot 守卫零 `skipping profile bundle`。
+
 ## 6. 当前验证状态
 
 已通过：
@@ -595,6 +656,7 @@ allowedRuntime.includes(runtime) && allowedConnection.includes(connection)
 - 0.2.2-rc.3 真实 npm package carrier-neutral-v4 composition（§5.16：full active checklist、`/connect` 交换端点、同代际跨 patch 混合双向 dormant、npm flat 布局）
 - 0.2.2-rc.4 真实 npm package carrier-neutral-v4 composition（§5.17：full active checklist、`/connect` 交换端点、同代际跨 patch 混合双向 dormant、npm flat 布局）
 - 0.2.2-rc.5 真实 npm package carrier-neutral-v4 composition（§5.18：full active checklist、`/connect` 交换端点、同代际跨 patch 混合双向 dormant、npm flat 布局）
+- 0.3.0-rc.1 真实 npm package carrier-neutral-v5 composition（§5.20：full active checklist、`/connect` 无交换端点（404）、无 recovery global、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed
 - `npm run test:all`：三代际全量测试通过；真实机器 pnpm layout 检查按当前环境条件跳过。

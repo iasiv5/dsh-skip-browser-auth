@@ -67,7 +67,7 @@ export function rawRequest(port, { path, method = 'GET', headers = {}, body } = 
  *   disabled（行绑定 id 集合互斥），多余的服务供给无害）。
  * @returns context、服务端口与临时根目录。
  */
-export async function compose(t, { rows, modules = {}, probeVersion, manifestVersion, runtimeVersion, desktopHost = false, layout = 'pnpm', extraPatches = [], webRuntime, webStartup } = {}) {
+export async function compose(t, { rows, modules = {}, probeVersion, manifestVersion, runtimeVersion, desktopHost = false, layout = 'pnpm', extraPatches = [], webRuntime, webStartup, cordisModules } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'dsh-sba-compose-'))
 
   // 真实探针 fixture：pnpm 布局为 gate-fixture/<pnpm 风格路径段>/…（段含版本），
@@ -119,7 +119,16 @@ export async function compose(t, { rows, modules = {}, probeVersion, manifestVer
     return value
   }
   const configPath = join(root, 'cordis.rows.yml')
-  await writeFile(configPath, yaml.dump(substituteRoot(JSON.parse(JSON.stringify(rows)))))
+  // 行文件序列化按 cordis 通道分流（§5.20）：旧通道（默认 devDep 三件）走
+  // js-yaml（include 1.0.x 的解析器接受 plain `@scope` scalar，既有行为不变）；
+  // rc30 通道（include 1.2.0 起内联上游 yaml 解析器）的解析器把 `@` 开头 plain
+  // scalar 判为保留字符——必须用 include-rc30 自带的 stringifyEntryYaml
+  // （它会给 `@scope` 值自动加引号），否则行文件解析拒绝、行静默不装载。
+  const stringifyEntryYaml = cordisModules?.stringifyEntryYaml ?? cordisModules?.Include?.stringifyEntryYaml
+  const rowsYaml = typeof stringifyEntryYaml === 'function'
+    ? stringifyEntryYaml(substituteRoot(JSON.parse(JSON.stringify(rows))))
+    : yaml.dump(substituteRoot(JSON.parse(JSON.stringify(rows))))
+  await writeFile(configPath, rowsYaml)
 
   // patchList：仓库 cordis.patch.yml（!!js 解析为 __jsExpr 节点）+ extraPatches。
   const repoPatch = yaml.load(await readFile(new URL('../../cordis.patch.yml', import.meta.url), 'utf8'), { schema })
@@ -136,7 +145,17 @@ export async function compose(t, { rows, modules = {}, probeVersion, manifestVer
     ...Object.entries(modules),
   ])
 
-  const context = new Context()
+  // cordis 三件套可注入（§5.20 别名双轨）：默认用仓库 devDep（cordis 4.0.4 /
+  // loader 1.0.3 / include 1.0.7，旧代际既有行为）；v5（0.3.0-rc.1）组合传
+  // cordisModules = 宿主同版本别名三件（cordis 4.2.0 / loader 1.2.0 /
+  // include 1.2.0），贴近 0.3.0 真实宿主捆绑。接口形态三件同构（Context /
+  // Loader 插件类 / builtins.include 值），loader.internal fake 桩与此无关。
+  const { Context: ComposeContext, Loader: ComposeLoader, Include: ComposeInclude } = cordisModules ?? {
+    Context,
+    Loader,
+    Include,
+  }
+  const context = new ComposeContext()
   context.baseUrl = pathToFileURL(root).href + '/'
   // 幂等 dispose：用例内显式调用与 teardown 兜底共用同一次执行。
   // dispose 失败必须让测试失败（生命周期清理是该插件的重要正确性属性），
@@ -156,8 +175,8 @@ export async function compose(t, { rows, modules = {}, probeVersion, manifestVer
   })
   context.provide('webRuntime', webRuntime ?? { lanAddresses: [], trustedHosts: [] })
   context.provide('webStartup', webStartup ?? { trustedHosts: [] })
-  await context.plugin(Loader)
-  context.loader.builtins.include = Include
+  await context.plugin(ComposeLoader)
+  context.loader.builtins.include = ComposeInclude
   const repoRequire = createRequire(import.meta.url)
   context.loader.internal = {
     version: 'v2',

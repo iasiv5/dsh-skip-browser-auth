@@ -11,6 +11,7 @@ import { readFile } from 'node:fs/promises'
 import { compose, rawRequest } from '../helpers/compose.mjs'
 import { VERSION_FIXTURES, FIXTURE_ENTRIES, loadFixtureModules } from '../fixtures/registry.mjs'
 import { GENERATION_CHECKLISTS } from '../helpers/generation-checklists.mjs'
+import { loadRc30CordisModules } from '../helpers/rc30-cordis.mjs'
 import { COMPATIBILITY_PROFILES } from '../../lib/gate.js'
 
 const JSON_ENVELOPE = JSON.stringify({
@@ -61,8 +62,9 @@ function makeProbe() {
   return { name, plugin, state }
 }
 
-function otherTrustedRowId(trustedRowId) {
-  return trustedRowId === 'trusted-connection' ? 'trusted-connection-021' : 'trusted-connection'
+/** 本代插件行之外的全部插件行 id（patch 三行互斥：任何代际上其它两行都 dormant）。 */
+function otherTrustedRowIds(trustedRowId) {
+  return ['trusted-connection', 'trusted-connection-021', 'trusted-connection-030'].filter((id) => id !== trustedRowId)
 }
 
 // ── active 全链路（9 个别名版本 × 1）────────────────────────────────────────
@@ -70,11 +72,17 @@ for (const entry of FIXTURE_ENTRIES) {
   const checklist = GENERATION_CHECKLISTS[entry.profileId]
   const profile = COMPATIBILITY_PROFILES.find((candidate) => candidate.id === entry.profileId)
   const cleanLocation = profile.browserAuthSemantics === 'mount-preserving' ? './' : '/'
-  // v4 走 webStartup（官方 0.2.1 行 inject webStartup；webRuntime 同传与旧套件
-  // 同构）；≤v3 只传 webRuntime。
+  // v4/v5 走 webStartup（官方 0.2.1/0.3.0 行 inject webStartup；webRuntime 同传
+  // 与旧套件同构）；≤v3 只传 webRuntime。v5（0.3.0-rc.1）宿主捆绑 cordis 4.2.0
+  // / loader 1.2.0 / include 1.2.0——组合按别名双轨切换到宿主同版本三件套
+  // （0.3.0 webserver 的 auth 管道 / bail 形态依赖 4.2 协议；旧代际保持 4.0.4
+  // 既有行为不变，§5.20）。
   const serviceOptions = checklist.service === 'webStartup'
     ? { webStartup: { trustedHosts: ['app.internal'] }, webRuntime: { lanAddresses: [], trustedHosts: ['app.internal'] } }
     : { webRuntime: { lanAddresses: [], trustedHosts: ['app.internal'] } }
+  const rc30Runtime = entry.profileId === 'carrier-neutral-v5'
+    ? await loadRc30CordisModules()
+    : undefined
 
   test(`${entry.version} ${entry.profileId}: active host, client marker, admission, RPC and Fetch route${checklist.connectRoute ? ', /connect' : ''}`, async (t) => {
     const probe = makeProbe()
@@ -84,14 +92,17 @@ for (const entry of FIXTURE_ENTRIES) {
       probeVersion: entry.version,
       ...serviceOptions,
       modules,
+      ...(rc30Runtime !== undefined ? { cordisModules: rc30Runtime } : {}),
       rows: [...BASE_ROWS, { id: 'gen-probe', name: probe.name }],
     })
 
-    // 行状态：官方行禁用；本代插件行活跃；另代插件行禁用（双行恒在 patch 中）。
+    // 行状态：官方行禁用；本代插件行活跃；其它两代插件行禁用（三行恒在 patch 中）。
     const entries = [...context.loader.entries()]
     assert.equal(entries.find((candidate) => candidate.options.id === 'connection')?.disabled, true)
     assert.equal(entries.find((candidate) => candidate.options.id === checklist.trustedRowId)?.disabled, false)
-    assert.equal(entries.find((candidate) => candidate.options.id === otherTrustedRowId(checklist.trustedRowId))?.disabled, true)
+    for (const otherId of otherTrustedRowIds(checklist.trustedRowId)) {
+      assert.equal(entries.find((candidate) => candidate.options.id === otherId)?.disabled, true, `${otherId} must stay dormant on ${entry.version}`)
+    }
 
     // 首页：200 + profile id marker（PROFILE_GLOBAL 注入）+ recovery global（v2+）。
     const rootGet = await rawRequest(port, { path: '/' })
@@ -150,6 +161,17 @@ for (const entry of FIXTURE_ENTRIES) {
       assert.equal(evilConnect.status, 403)
     }
 
+    // v5（0.3.0）代际特有面：/connect 与 authorizeIndex 随 BrowserAuth 迁出到
+    // authentication-token 插件（跳过对象）⇒ 无交换端点（exact 路由不复刻，
+    // 非 302/400 三态）；__DSH_CONNECTION_RECOVERY__ global 已随 SyncedConfig
+    // 迁移从 bundle 消失（requiresRecoveryGlobal=false）⇒ index body 不含。
+    if (entry.profileId === 'carrier-neutral-v5') {
+      assert.equal(tokenGet.headers.location, './')
+      const connectGet = await rawRequest(port, { path: '/connect?token=whatever&interactions=none' })
+      assert.equal(connectGet.status, 404, '0.3.0 replacement must not mount the /connect exchange channel')
+      assert.doesNotMatch(rootGet.body, /__DSH_CONNECTION_RECOVERY__/)
+    }
+
     // 信任栅栏：evil host 403，且瀑布计数不增（403 发生在 admit 阶段、瀑布之前）。
     const evil = await rawRequest(port, {
       path: '/api/dsh-sba-fetch-probe',
@@ -198,6 +220,7 @@ for (let i = 0; i + 1 < VERSION_FIXTURES.length; i++) {
       assert.equal(entries.find((candidate) => candidate.options.id === 'connection')?.disabled, false)
       assert.equal(entries.find((candidate) => candidate.options.id === 'trusted-connection')?.disabled, true)
       assert.equal(entries.find((candidate) => candidate.options.id === 'trusted-connection-021')?.disabled, true)
+      assert.equal(entries.find((candidate) => candidate.options.id === 'trusted-connection-030')?.disabled, true)
     })
   }
 }

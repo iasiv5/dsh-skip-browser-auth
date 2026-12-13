@@ -188,6 +188,16 @@ export const VERSION_FIXTURES = [
       webServer: 'webserver-rc225',
     },
   },
+  {
+    version: '0.3.0-rc.1',
+    profileId: 'carrier-neutral-v5',
+    aliasSuffix: 'rc301',
+    aliases: {
+      connection: 'dsh-client-connection-rc301',
+      frontendStatic: 'frontend-static-rc301',
+      webServer: 'webserver-rc301',
+    },
+  },
 ]
 
 /**
@@ -207,6 +217,10 @@ export const PROFILE_BUILD_ALIASES = {
   'carrier-neutral-v4': {
     alias: 'dsh-client-connection-rc21',
     spec: 'npm:@deepseek-ai/dsh-client-connection@0.2.1-rc.1',
+  },
+  'carrier-neutral-v5': {
+    alias: 'dsh-client-connection-rc30',
+    spec: 'npm:@deepseek-ai/dsh-client-connection@0.3.0-rc.1',
   },
 }
 

@@ -30,6 +30,7 @@ import { createLegacyWebRuntime } from './adapters/legacy-web.js'
 import { createCarrierNeutralRuntime } from './adapters/carrier-neutral.js'
 import { createCarrierNeutral017Runtime } from './adapters/carrier-neutral-017.js'
 import { createCarrierNeutral021Runtime } from './adapters/carrier-neutral-021.js'
+import { createCarrierNeutral030Runtime } from './adapters/carrier-neutral-030.js'
 import type { HostRuntime } from './adapters/types.js'
 import { assertTrustedAuthority } from './trust-fence.js'
 import { createTrustedAuth } from './trusted-auth.js'
@@ -226,6 +227,8 @@ function createHostRuntime(profile: CompatibilityProfile, input: Parameters<type
       return createCarrierNeutral017Runtime(input)
     case 'carrier-neutral-021':
       return createCarrierNeutral021Runtime(input)
+    case 'carrier-neutral-030':
+      return createCarrierNeutral030Runtime(input)
     default:
       throw new Error('@iasiv5/dsh-skip-browser-auth: unsupported host adapter')
   }

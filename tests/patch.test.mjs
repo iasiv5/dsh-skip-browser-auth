@@ -10,6 +10,7 @@ import {
   GATE_PROBE_EXPRESSION,
   GATE_ROW_ALLOWED_EXPRESSION,
   GATE_ROW_ALLOWED_EXPRESSION_V4,
+  GATE_ROW_ALLOWED_EXPRESSION_V5,
 } from '../lib/gate.js'
 import { writeGateFixtures, dispatchingResolveSync } from './helpers/gate-fixture.mjs'
 
@@ -62,12 +63,13 @@ test('row 1 patches the official connection row with the probe expression and no
   assert.deepEqual(row1.disabled, { __jsExpr: GATE_PROBE_EXPRESSION })
 })
 
-test('row 2 inserts two generation-partitioned plugin rows with negated row gates', () => {
+test('row 2 inserts three generation-partitioned plugin rows with negated row gates', () => {
   const [, row2] = patchList
   assert.equal(Array.isArray(row2.insert), true)
-  // §5.9：≤0.2.0 行（webRuntime）+ 0.2.1+ 行（webStartup），id 集合互斥。
-  assert.equal(row2.insert.length, 2)
-  const [legacyRow, v4Row] = row2.insert
+  // §5.9/§5.20：≤0.2.0 行（webRuntime）+ 0.2.1+ 行（webStartup）+ 0.3.0+ 行
+  // （webStartup，仅绑定 v5），id 集合互斥。
+  assert.equal(row2.insert.length, 3)
+  const [legacyRow, v4Row, v5Row] = row2.insert
   assert.equal(legacyRow.id, 'trusted-connection')
   assert.equal(legacyRow.name, '@iasiv5/dsh-skip-browser-auth')
   assert.deepEqual(legacyRow.inject, ['webRuntime'])
@@ -81,6 +83,17 @@ test('row 2 inserts two generation-partitioned plugin rows with negated row gate
   assert.deepEqual(v4Row.inject, ['webStartup'])
   assert.deepEqual(v4Row.disabled, { __jsExpr: `!(${GATE_ROW_ALLOWED_EXPRESSION_V4})` })
   assert.deepEqual(v4Row.config, {
+    trustedHosts: { __jsExpr: 'ctx.webStartup.trustedHosts' },
+    compatibilityProfile: { __jsExpr: GATE_PROFILE_EXPRESSION },
+  })
+  assert.equal(v5Row.id, 'trusted-connection-030')
+  assert.equal(v5Row.name, '@iasiv5/dsh-skip-browser-auth')
+  // 官方 0.3.0 connection 行逐字段未变（仍 inject webStartup、读
+  // ctx.webStartup.trustedHosts），因此 030 行注入面与 021 行逐字一致；
+  // 代际区分只落在行绑定表达式（§5.19）。
+  assert.deepEqual(v5Row.inject, ['webStartup'])
+  assert.deepEqual(v5Row.disabled, { __jsExpr: `!(${GATE_ROW_ALLOWED_EXPRESSION_V5})` })
+  assert.deepEqual(v5Row.config, {
     trustedHosts: { __jsExpr: 'ctx.webStartup.trustedHosts' },
     compatibilityProfile: { __jsExpr: GATE_PROFILE_EXPRESSION },
   })
@@ -98,6 +111,8 @@ test('generation partition: on a 0.2.1 pair only the webStartup row activates (a
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[0].disabled.__jsExpr), true)
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[1].disabled.__jsExpr), false)
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[1].config.compatibilityProfile.__jsExpr), 'carrier-neutral-v4')
+  // v5 行在 v4 pair 上必须拒绝（绑定集合互斥）。
+  assert.equal(evaluateWith(v4Ctx, patchList[1].insert[2].disabled.__jsExpr), true)
 
   const v3 = await writeGateFixtures(t, {
     runtimeVersion: '0.2.0-rc.2',
@@ -106,6 +121,22 @@ test('generation partition: on a 0.2.1 pair only the webStartup row activates (a
   const v3Ctx = activeRowCtx(official, v3.urls)
   assert.equal(evaluateWith(v3Ctx, patchList[1].insert[0].disabled.__jsExpr), false)
   assert.equal(evaluateWith(v3Ctx, patchList[1].insert[1].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v3Ctx, patchList[1].insert[2].disabled.__jsExpr), true)
+})
+
+test('generation partition: on a 0.3.0 pair only the trusted-connection-030 row activates', async (t) => {
+  const v5 = await writeGateFixtures(t, {
+    runtimeVersion: '0.3.0-rc.1',
+    connectionVersion: '0.3.0-rc.1',
+  })
+  const official = { options: { id: 'connection', name: CONNECTION_PACKAGE }, disabled: true }
+  const v5Ctx = activeRowCtx(official, v5.urls)
+  // 官方行被 v5 探针禁用；legacy/021 行绑定拒绝、030 行绑定放行、config 读 webStartup。
+  assert.equal(evaluateWith(v5Ctx, patchList[0].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v5Ctx, patchList[1].insert[0].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v5Ctx, patchList[1].insert[1].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v5Ctx, patchList[1].insert[2].disabled.__jsExpr), false)
+  assert.equal(evaluateWith(v5Ctx, patchList[1].insert[2].config.compatibilityProfile.__jsExpr), 'carrier-neutral-v5')
 })
 
 test('active composition: the two rows evaluate exclusively (official disabled, plugin enabled)', async (t) => {

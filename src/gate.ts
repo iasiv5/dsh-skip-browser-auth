@@ -70,7 +70,9 @@
 import {
   ACTIVE_COMPATIBILITY_PROFILE_IDS,
   CARRIER_NEUTRAL_V4_PROFILE_ID,
+  CARRIER_NEUTRAL_V5_PROFILE_ID,
   GATE_PROFILE_TABLE,
+  type CompatibilityProfileId,
   type HostProfile,
 } from './compatibility.js'
 
@@ -131,12 +133,23 @@ export const GATE_PROBE_EXPRESSION = `(() => { try { const profile = (${GATE_PRO
 function rowAllowedExpressionSource(allowedProfileIds: readonly string[]): string {
   return `(() => { try { const self = ctx[Symbol.for('cordis.entry')]; if (!self || !self.parent || !self.parent.tree) return false; const official = self.parent.tree.resolve('connection'); if (!official || official.parent !== self.parent) return false; if (official.options.id !== 'connection' || official.options.name !== '${CONNECTION_PACKAGE}') return false; const profile = (${GATE_PROFILE_EXPRESSION}); if (profile === null || !${JSON.stringify(allowedProfileIds)}.includes(profile)) return false; return official.disabled === true; } catch (gateError) { return false; } })()`
 }
-/** ≤0.2.0 代际的行绑定（webRuntime 行）：active 集合排除 v4。 */
-export const GATE_ROW_ALLOWED_EXPRESSION = rowAllowedExpressionSource(
-  ACTIVE_COMPATIBILITY_PROFILE_IDS.filter((id) => id !== CARRIER_NEUTRAL_V4_PROFILE_ID),
-)
+/**
+ * ≤0.2.0 代际的行绑定（webRuntime 行）：**包含式**显式列出到 v3 为止的代际。
+ * v4 收编轮写的是「active 集合排除 v4」的排除式——v5 加入 active 后该集合会被
+ * 静默扩大（v5 pair 上旧行误放行，2026-12-12 本轮 partition 测试红灯实证）；
+ * 包含式下新代际加入时旧行集合不被波及，fail-closed 方向正确。
+ */
+export const GATE_ROW_ALLOWED_EXPRESSION = rowAllowedExpressionSource([
+  'legacy-web-v1',
+  'carrier-neutral-v2',
+  'carrier-neutral-v3',
+] as const satisfies readonly CompatibilityProfileId[])
 /** 0.2.1+ 代际（carrier-neutral-v4）的行绑定（webStartup 行）：仅 v4。 */
 export const GATE_ROW_ALLOWED_EXPRESSION_V4 = rowAllowedExpressionSource([CARRIER_NEUTRAL_V4_PROFILE_ID])
+/** 0.3.0+ 代际（carrier-neutral-v5）的行绑定（trusted-connection-030 行）：仅 v5。
+ *  注入面与 0.2.1 行相同（官方 0.3.0 connection 行仍 inject webStartup），行与行
+ *  的区分只落在绑定集合上——三个集合互斥由 patch/gate 测试锁定。 */
+export const GATE_ROW_ALLOWED_EXPRESSION_V5 = rowAllowedExpressionSource([CARRIER_NEUTRAL_V5_PROFILE_ID])
 
 /**
  * Evaluate the activation probe against a loader context scope.

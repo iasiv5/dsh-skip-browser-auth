@@ -74,7 +74,7 @@ test('gate constants have the pinned profile and anchor values', () => {
   const pairVersions = COMPATIBILITY_PROFILES.flatMap((profile) => profile.pairs.flatMap((pair) => [pair.runtime, pair.connection]))
   assert.deepEqual([...GATE_VERSIONS], [...new Set(pairVersions)])
   assert.equal(pairVersions.length, GATE_VERSIONS.length * 2)
-  assert.deepEqual(COMPATIBILITY_PROFILES.map(profile => profile.id), ['legacy-web-v1', 'carrier-neutral-v2', 'carrier-neutral-v3', 'carrier-neutral-v4'])
+  assert.deepEqual(COMPATIBILITY_PROFILES.map(profile => profile.id), ['legacy-web-v1', 'carrier-neutral-v2', 'carrier-neutral-v3', 'carrier-neutral-v4', 'carrier-neutral-v5'])
   // 锚点顺序：宿主 runtime 本体在前（版本段即宿主版本），被替换对象在后。
   assert.deepEqual([...GATE_ANCHOR_PACKAGES], ['@deepseek-ai/dsh', '@deepseek-ai/dsh-client-connection'])
   // 宿主 profile 门控（2026-10-07）：desktop 信号包常量与 web-only 策略。

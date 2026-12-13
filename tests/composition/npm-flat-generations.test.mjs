@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { compose, rawRequest } from '../helpers/compose.mjs'
 import { VERSION_FIXTURES, loadFixtureModules } from '../fixtures/registry.mjs'
 import { GENERATION_CHECKLISTS } from '../helpers/generation-checklists.mjs'
+import { loadRc30CordisModules } from '../helpers/rc30-cordis.mjs'
 
 const JSON_ENVELOPE = JSON.stringify({ type: 'client-request', rpcId: 'probe', method: 'session.list', payload: {} })
 const OFFICIAL_401 = 'dsh web authentication required; reopen the URL printed by dsh web.\n'
@@ -26,7 +27,10 @@ const ROWS_V1 = [
   ...BASE_ROWS,
 ]
 
-// ── 10 版本激活块 × 1 ───────────────────────────────────────────────────────
+// ── 白名单版本激活块 × 1 ─────────────────────────────────────────────────────
+/** patch 三行互斥：本代插件行之外的全部行 id。 */
+const ALL_TRUSTED_ROW_IDS = ['trusted-connection', 'trusted-connection-021', 'trusted-connection-030']
+
 for (const entry of VERSION_FIXTURES) {
   const checklist = GENERATION_CHECKLISTS[entry.profileId]
   const isV1 = entry.profileId === 'legacy-web-v1'
@@ -50,6 +54,11 @@ for (const entry of VERSION_FIXTURES) {
       } else {
         options.webRuntime = { lanAddresses: [], trustedHosts: [] }
       }
+      // v5（0.3.0）宿主捆绑 cordis 4.2.0 三件套（§5.20 别名双轨）；先于
+      // loadFixtureModules 安装 rc30 解析钩子，确保 *-rc301 绑定到 cordis-rc30。
+      if (entry.profileId === 'carrier-neutral-v5') {
+        options.cordisModules = await loadRc30CordisModules()
+      }
       if (entry.aliases !== null) {
         options.modules = await loadFixtureModules(entry)
       }
@@ -61,11 +70,11 @@ for (const entry of VERSION_FIXTURES) {
     const entries = [...context.loader.entries()]
     const connection = entries.find((candidate) => candidate.options.id === 'connection')
     const trusted = entries.find((candidate) => candidate.options.id === checklist.trustedRowId)
-    const otherTrusted = entries.find((candidate) =>
-      candidate.options.id === (checklist.trustedRowId === 'trusted-connection' ? 'trusted-connection-021' : 'trusted-connection'))
     assert.equal(connection?.disabled, true)
     assert.equal(trusted?.disabled, false)
-    assert.equal(otherTrusted?.disabled, true)
+    for (const otherId of ALL_TRUSTED_ROW_IDS.filter((id) => id !== checklist.trustedRowId)) {
+      assert.equal(entries.find((candidate) => candidate.options.id === otherId)?.disabled, true, `${otherId} must stay dormant on ${entry.version}`)
+    }
     if (isV1) {
       // 旧 v1 块还断言 fiber 形态（dormant 行无 fiber、active 行有 fiber）。
       assert.equal(connection?.fiber, undefined)

@@ -4,6 +4,14 @@
 逐版列出面向使用者的变更及当时兼容的 DSH 版本对；白名单之外的版本对插件**自动休眠**，官方行为分毫不变
 （详见 [README · 兼容版本与 profile](./README.md#兼容版本与-profile)）。
 
+## [0.5.0] - 2026-12-13
+
+- 新增 DSH `0.3.0-rc.1` 支持：`npm run audit-candidate` 机械判级 **CONTRACT-CHANGED**（第三次实质契约演进，与 0.2.1-rc.1 同形态）——按 §5.2 新增第五个代际 `carrier-neutral-v5`（host adapter `carrier-neutral-030`、client variant `rc30`、patch 第三行 `trusted-connection-030`）。核心漂移面：BrowserAuth 整体迁出至 `@deepseek-ai/dsh-host-authentication-token`（官方 patch 在 connection 行后新增 authentication-token 行），`HostConnectionService` 构造器收窄为 `(ctx, trustedHosts)`，认证改走 `connection.authentication` registry 服务 + `webserver/authorize` bail 事件；webserver route 新增 `auth` 字段（缺省 required）且 handler 增 `peer` 第三参；frontend-static 删 `authorizeIndex` 改 `registerFallback` auth 函数；client bundle 改 minified 且移除 `__DSH_CONNECTION_RECOVERY__` global（recovery 改走宿主同步 volatile config，本代际 `requiresRecoveryGlobal=false`）。cordis 4.2.0 / loader 1.2.0 / include 1.2.0 审计五项逐字零漂移：gate 表达式与 `engines.dsh` 地板不变。replacement 的 trusted-network 语义化为 registry provider（恒 admit owner browserPeer，栅栏与官方 authorize listener 共同保持）；`/connect` 路由不复刻（launch-token 交换通道随身份层消失，属设计内跳过对象）
+- 测试：登记表追加 `*-rc301` 真实 npm fixture 别名（cordis/loader/include 别名双轨：rc301 组合用宿主捆绑的 4.2.0/1.2.0/1.2.0，旧代际保持 4.0.4 零波及）；`active-generations` / `npm-flat-generations` 循环套件扩展到 0.3.0-rc.1。`npm test`：533 run, 532 pass, 0 fail, 1 skip；typecheck clean
+- 实机验证：本轮完成源码审计级 + 真实 npm fixture 组合测试级；宿主 0.3.0-rc.1 实机 active checklist 待宿主升级轮补做后回填 §5.20 与 dsh-m verified（022/008 §3 纪律：verified 未经实测不填）
+- 遗留观察：patch 保持两行结构、未禁用官方 authentication-token 行；实机如观察到 `webserver/entry-url` 重复输出或 `/connect` 残留，后续轮评估对 v5 追加禁用行
+- 兼容 DSH：`0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`
+
 ## [0.4.12] - 2026-11-19
 
 - 新增 DSH `0.2.2-rc.5` 支持：`npm run audit-candidate` 机械判级 **REPUBLISH-WITH-REVIEW**（退出码 0）——八个锚点包中 `dsh-invariants` 两侧未发布，其余七个包的代码与 web-app 官方 patch 逐字节一致（仅 package.json/README/docs 差异）；runtime 代码差异 0 个文件（Desktop CLI/types 白名单），唯一非清单差异为新增的网页搜索提供方默认值说明文档（`web.searchProvider` 不再固定 `deepseek-search-api`、改为按模型提供方路由自动选择，属组合默认值面，不触 connection/BrowserAuth 替换面）；人工复核后按 §5.1 作为第十个 pair 并入 `carrier-neutral-v4`（docs/COMPATIBILITY.md §5.18），未新增 adapter/client variant（rc21 继续锚定 0.2.1-rc.1）

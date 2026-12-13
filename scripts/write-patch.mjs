@@ -1,17 +1,20 @@
 // 从 lib/gate.js 常量确定性生成 cordis.patch.yml（单一常量源，无人工复制）。
 // 自门控：第一行 patch 官方 connection 行（disabled 绑定版本探针），
-// 随后插入两行插件行（0.4.0 起按代际拆分，两行 id 集合互斥，任何宿主上至多
+// 随后插入三行插件行（0.4.0 起按代际拆分，行 id 集合互斥，任何宿主上至多
 // 一行激活）：
 //   - trusted-connection：≤0.2.0 代际（inject webRuntime；行绑定排除 v4）；
 //   - trusted-connection-021：0.2.1+ 代际（inject webStartup，官方 patch
-//     connection 行同款迁移；行绑定仅 carrier-neutral-v4）。
+//     connection 行同款迁移；行绑定仅 carrier-neutral-v4）；
+//   - trusted-connection-030：0.3.0+ 代际（inject webStartup——官方 0.3.0
+//     connection 行仍 inject webStartup、读 ctx.webStartup.trustedHosts，与本行
+//     同款；行绑定仅 carrier-neutral-v5，与 021 行的区分只落在绑定集合）。
 // 探针失败、行绑定失败、后续层覆盖，任一不成立 Replacement 即保持 dormant
 // （fail-closed）。
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import yaml from 'js-yaml'
-import { GATE_PROFILE_EXPRESSION, GATE_PROBE_EXPRESSION, GATE_ROW_ALLOWED_EXPRESSION, GATE_ROW_ALLOWED_EXPRESSION_V4 } from '../lib/gate.js'
+import { GATE_PROFILE_EXPRESSION, GATE_PROBE_EXPRESSION, GATE_ROW_ALLOWED_EXPRESSION, GATE_ROW_ALLOWED_EXPRESSION_V4, GATE_ROW_ALLOWED_EXPRESSION_V5 } from '../lib/gate.js'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -59,6 +62,23 @@ const patchList = [
         },
         disabled: { __jsExpr: `!(${GATE_ROW_ALLOWED_EXPRESSION_V4})` },
       },
+      {
+        // 0.3.0+ 代际行：官方 0.3.0 patch 的 connection 行逐字段未变
+        // （id/name/inject:[webStartup]/config.trustedHosts 表达式均与 0.2.1
+        // 同款——§5.19 审计实证），因此本行注入面与 021 行逐字一致；两行的
+        // 代际区分只落在行绑定表达式的 profile id 集合上（030 行仅
+        // carrier-neutral-v5）。官方 0.3.0 在 connection 行后新增的
+        // authentication-token 行（BrowserAuth 本体）是 Replacement 的跳过
+        // 对象，与本行插入位置无冲突。
+        id: 'trusted-connection-030',
+        name: '@iasiv5/dsh-skip-browser-auth',
+        inject: ['webStartup'],
+        config: {
+          trustedHosts: { __jsExpr: 'ctx.webStartup.trustedHosts' },
+          compatibilityProfile: { __jsExpr: GATE_PROFILE_EXPRESSION },
+        },
+        disabled: { __jsExpr: `!(${GATE_ROW_ALLOWED_EXPRESSION_V5})` },
+      },
     ],
   },
 ]
@@ -68,9 +88,10 @@ const header = [
   '# 自门控 bundle patch：第一行把官方 connection 行的 disabled 绑定到版本探针',
   '# （双锚点：宿主 runtime 本体 @deepseek-ai/dsh 与官方 connection 包的 pnpm',
   '# runtime/connection 必须命中同一个 active compatibility profile；runtime 锚点',
-  '# 只可能来自 runtime fallback，不会被插件自身依赖污染）；随后按代际插入两行',
+  '# 只可能来自 runtime fallback，不会被插件自身依赖污染）；随后按代际插入三行',
   '# 插件行（≤0.2.0 = trusted-connection/webRuntime；0.2.1+ =',
-  '# trusted-connection-021/webStartup；id 集合互斥，任何宿主至多激活一行），',
+  '# trusted-connection-021/webStartup；0.3.0+ = trusted-connection-030/webStartup；',
+  '# id 集合互斥，任何宿主至多激活一行），',
   '# 各行 config 携带 profile id，disabled 为行绑定表达式的否定。',
   '# 任何门控条件不成立（锚点解析失败、版本漂移、行不存在、名字漂移、',
   '# 官方行未禁用），Replacement 一律保持 dormant（fail-closed）。探针为假时，',

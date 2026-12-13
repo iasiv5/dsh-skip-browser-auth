@@ -75,8 +75,8 @@ test('README generation grouping is position-aware (each profile segment/line ho
   // 两类片段：「……使用 `<profile-id>`」的分代适配段（按 ；／。天然分段）与
   // agent 提示块行「- DSH <版本列表>：<profile-id>」。片段内版本集合必须
   // 恰好等于该 profile 的版本集——多、少、错代都红（位置盲 includes() 的补集）。
-  const SEG_ID = /([^；;。]*?)使用\s*`(legacy-web-v1|carrier-neutral-v[234])/g
-  const LINE_ID = /^-\s*DSH\s+(.+?)：\s*(legacy-web-v1|carrier-neutral-v[234])\s*$/gm
+  const SEG_ID = /([^；;。]*?)使用\s*`(legacy-web-v1|carrier-neutral-v[2345])/g
+  const LINE_ID = /^-\s*DSH\s+(.+?)：\s*(legacy-web-v1|carrier-neutral-v[2345])\s*$/gm
   const VERSION_RE = /\d+\.\d+\.\d+-rc\.\d+/g
   const profileVersionSet = (profileId) => {
     const profile = COMPATIBILITY_PROFILES.find((candidate) => candidate.id === profileId)

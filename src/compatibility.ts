@@ -9,8 +9,8 @@
  */
 
 export type CompatibilityStatus = 'active' | 'candidate'
-export type HostAdapterKind = 'legacy-web' | 'carrier-neutral' | 'carrier-neutral-017' | 'carrier-neutral-021'
-export type ClientVariant = 'rc12' | 'rc15' | 'rc17' | 'rc21'
+export type HostAdapterKind = 'legacy-web' | 'carrier-neutral' | 'carrier-neutral-017' | 'carrier-neutral-021' | 'carrier-neutral-030'
+export type ClientVariant = 'rc12' | 'rc15' | 'rc17' | 'rc21' | 'rc30'
 
 /**
  * 运行时宿主形态（host profile）：web = 通用 Web runtime；desktop = 内置
@@ -247,6 +247,42 @@ export const COMPATIBILITY_PROFILES = [
     hostProfiles: ['web'],
     status: 'active',
   },
+  {
+    // 0.3.0-rc.1 starts its own generation (§5.19 audit → §5.2 new generation):
+    // the third real contract change after 0.1.7 and 0.2.1. Upstream moved the
+    // entire BrowserAuth implementation out of the connection package into the
+    // new @deepseek-ai/dsh-host-authentication-token plugin (the official patch
+    // row `authentication-token` right after `connection`), reworked admission
+    // into a pluggable pipeline — the webserver now authenticates every route
+    // through its `auth` field (default "required") and bails the
+    // `webserver/authorize` event, the connection service registers that
+    // listener and reads credentials from the new `connection.authentication`
+    // service (constructor `(ctx, trustedHosts)`, third browserAuth parameter
+    // gone, `inject` shrunk from ["credentials"] to []), and the /connect
+    // channel plus authorizeIndex/authenticatedUrl/publishPeer all moved out of
+    // the connection package. The browser bundle no longer consumes the
+    // __DSH_CONNECTION_RECOVERY__ global (recovery now travels through the
+    // host-synced volatile config), so this generation drops the recovery
+    // global injection. The carrier-neutral-030 adapter replicates the
+    // official 0.3.0 apply wiring — ConnectionAuthentication registry +
+    // HostConnectionService two-arg construction + authorize listener +
+    // /api route with auth:"required" and a (req, res, peer) handler — and
+    // replaces the cookie credential provider with a trusted-network provider
+    // that admits the owner browserPeer behind the unchanged request trust
+    // fence. The rc30 client variant anchors at the official minified
+    // lib/client.browser.js of 0.3.0-rc.1; no other generation shares this
+    // build input.
+    id: 'carrier-neutral-v5',
+    pairs: [
+      { runtime: '0.3.0-rc.1', connection: '0.3.0-rc.1' },
+    ],
+    hostAdapter: 'carrier-neutral-030',
+    clientVariant: 'rc30',
+    requiresRecoveryGlobal: false,
+    browserAuthSemantics: 'mount-preserving',
+    hostProfiles: ['web'],
+    status: 'active',
+  },
 ] as const
 
 export type CompatibilityProfile = typeof COMPATIBILITY_PROFILES[number]
@@ -259,6 +295,15 @@ export type CompatibilityProfileId = CompatibilityProfile['id']
  * this constant so exactly one inserted row can activate per host generation.
  */
 export const CARRIER_NEUTRAL_V4_PROFILE_ID: CompatibilityProfileId = 'carrier-neutral-v4'
+
+/**
+ * The §5.20 generation id (0.3.0+): the only profile whose row binding admits
+ * the third bundle-patch row `trusted-connection-030`. Its inject face equals
+ * the 0.2.1 row (webStartup — the official 0.3.0 connection row still injects
+ * `webStartup` and reads `ctx.webStartup.trustedHosts`), so the rows are
+ * separated purely by the row-binding profile-id sets in gate.ts.
+ */
+export const CARRIER_NEUTRAL_V5_PROFILE_ID: CompatibilityProfileId = 'carrier-neutral-v5'
 
 /** All exact versions represented by profiles, for diagnostics and fixtures. */
 export const GATE_VERSIONS = [...new Set(

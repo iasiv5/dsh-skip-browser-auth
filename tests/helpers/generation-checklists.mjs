@@ -42,4 +42,17 @@ export const GENERATION_CHECKLISTS = {
     fetchPeer: true,
     connectRoute: true,
   },
+  'carrier-neutral-v5': {
+    // 0.3.0：/connect 与 authorizeIndex 已随 BrowserAuth 迁出到
+    // authentication-token 插件（Replacement 的跳过对象）⇒ connectRoute=false；
+    // 鉴权改走 webserver auth 管道（authorize bail 事件 + trusted provider），
+    // waterfall/peer/fetch 面与 v4 同构（§5.19/§5.20）。
+    indexMarker: /carrier-neutral-v5/,
+    trustedRowId: 'trusted-connection-030',
+    service: 'webStartup',
+    waterfall: true,
+    rpcPeer: true,
+    fetchPeer: true,
+    connectRoute: false,
+  },
 }
