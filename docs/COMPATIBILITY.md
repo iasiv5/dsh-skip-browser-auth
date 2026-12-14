@@ -661,6 +661,27 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 
 **装机后实机核对清单（0.5.1）**：① journal 无 `has been registered at <@iasiv5` 锚点；② `trusted-connection-030` 不再出现于 did-not-activate（警告总数应降为 1——仅 `trusted-connection` pending）；③ BrowserAuth 替换横幅恰 1；④ 未认证 `POST /auth/login` 不再 403-forbidden（能到达 dsh-auth handler）；⑤ `dsh --profile web --dump-config` 中 `authentication-token` 行带 `disabled: true` 且头注标 patched by 本插件 patch 层；⑥ 手写临时条目移除后 ⑤ 仍成立。
 
+### 5.22 缺陷修复记录：v5 登录面宿主栅栏接管（0.5.2，2026-12-14）
+
+**实机病根（0.5.1 装机后，2026-12-14）**：核对清单④未过——未认证 `POST /auth/login` 经反代链路（nginx→caddy→3080）仍 403，响应体裸文本 `forbidden`，dsh-auth 无 denied 日志（origin/csrf 均无）= 请求未达 handler。直打 3080 带 `X-Forwarded-*` + 外部域名 Origin 的模拟形态同样 403 无 denied 日志。同时 ①②③⑤⑦ 全过（注册冲突 0、did-not-activate 降为 1、横幅恰 1、dump 中 authentication-token 行 disabled、GET 面正常）。
+
+**根因（上游 0.3.0 源码逐行对照）**：
+
+1. **栅栏覆盖面在 0.3.0 扩大**：webserver 0.3.0 给每个 route 新增 `auth` 管道（`authorize()` → `ctx.bail(webServer, 'webserver/authorize', request, policy)`，route 无 `auth` 字段时缺省 `'required'`）；0.2.x webserver 无此管道——`/auth/login` 等插件路由不吃宿主栅栏、直达 handler（由 dsh-auth handler 自查 origin/csrf 兜底），这就是 0.2.x 时代同链路可正常登录的形态。fence 本体（`isTrustedApiRequest` 三腿：Host/Sec-Fetch-Site/Origin）0.2.1↔0.3.0 逐字节同构，代际差异纯在管道覆盖面。
+2. **fence 对反代透传形态拒**：官方 listener 唯一 deny 通道是 `isTrustedRequest` false → `{kind:'deny', status:403}`（authenticate 拒是 401 通道，与实机 403 不符——deny 点实锤在 fence）；反代透传的外部 authority（Origin/Host 为部署域名而 `trustedHosts` 只含裸 IP——systemd `--trusted-host` 只声明了 IP）过不了 Host 腿/Origin 腿。
+3. **bail 无应答的对照语义**：webserver 对 bail 无 listener 的 required 路由应答 **503**（`?? (policy === 'anonymous' ? allow : {kind:'deny', status:503})`）——实机 403 证明 listener 在场且 deny，排除「listener 缺席」形态。
+
+**修复（`src/adapters/carrier-neutral-030.ts`）**：v5 adapter 在官方 listener **之前**注册前置 `webserver/authorize` listener（cordis bail 按注册序、返回 undefined 让 bail 继续）——接管划界 = **官方 connection 面委托、其余放行**（精确等价 0.2.x 栅栏覆盖面）：
+
+- **委托官方**（undefined → 官方 listener 判 fence + trusted provider）：`/api` 前缀 + 全部经 `HostConnectionService.register` 注册的 dedicated RPC 通道前缀（adapter 的 `register` 包装动态登记/注销）——0.2.x 时代这两类面都有栅栏，语义连续；`connection.fetch.register` 的 exact Fetch 路由按官方契约挂在 `/api` 下，被前缀判覆盖。
+- **放行**（`{kind:'allow', peer: connection.browserPeer}`——过 webserver required-policy 的 live-peer 校验）：其余路由，即 dsh-auth 登录面等第三方直注路由——0.2.x 等价（该面无宿主栅栏）。`policy:'deny'` 在 bail 之前由 webserver 直接拒绝，不触及。
+
+**安全语义注**：接管面（非 connection 面）不再有宿主 DNS-rebinding/跨站栅栏——0.2.x 时代该面的既有形态（宿主结构使然），信任边界与横幅「does not verify any upstream proxy」一致；dsh-auth handler 自查 origin/csrf 兜底。`/api` 面官方栅栏保持：透传部署下若 `/api` RPC 亦 403，属部署正道问题（反代两头固定式改写，或宿主 `--trusted-host` 声明部署域名），不在本插件接管范围。desktop 休眠路径早于 listener 注册返回，desktop 零影响。
+
+**测试证据（`tests/composition/v5-login-fence.test.mjs`）**：修复前红——透传形态 B（Host loopback + Origin 部署域名）与形态 C（Host/Origin 全透传）POST `/auth/login` 均 403 forbidden（与实机逐字同源）；修复后绿——两形态到达 handler（stub 命中）、跨站登录 POST 同放行（0.2.x 等价）、`/api` 面透传域名 403（官方 fence 保持）、dedicated RPC 通道透传域名 403 + loopback 200（动态登记两侧）。既有 `active-generations` 的 evil-host dedicated RPC 403 断言在接管构建下保持绿（第一版「非 /api 全放」划界曾把它打红——regression 实证后收窄为动态登记划界）。
+
+**装机后实机核对（0.5.2）**：① 未认证 `POST /auth/login` 经完整反代链路到达 dsh-auth handler（预期响应不再是裸 `forbidden`——或 401/302/200，以 dsh-auth handler 语义为准）；② dsh-auth 侧日志恢复（origin_denied 等 handler 级诊断可见 = 已达 handler）；③ 0.5.1 的 ①②③⑤⑦ 各项保持；④ 若 `/api` RPC 出现 403（透传形态），按 057 姿势恢复反代两头固定或宿主加 `--trusted-host <部署域名>`。
+
 ## 6. 当前验证状态
 
 已通过：

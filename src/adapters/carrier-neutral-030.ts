@@ -101,11 +101,52 @@ export function createCarrierNeutral030Runtime(input: HostAdapterInput): HostRun
     throw new Error('@iasiv5/dsh-skip-browser-auth: carrier-neutral-030 profile requires a plugin context')
   }
 
+  // 0.5.2 登录面宿主栅栏接管（trusted-network 反代语义）。0.3.0 webserver 给
+  // 每个 route 加 auth 管道且缺省 required（0.2.x 无此管道——/auth/login 等插件
+  // 路由不吃宿主栅栏、直达 handler，由 dsh-auth handler 自查 origin/csrf 兜底，
+  // 即 0.2.x 时代同链路可正常登录的形态），官方 HostConnectionService 的
+  // webserver/authorize listener 对反代透传的外部 authority（Origin/Host 为部署
+  // 域名而 trustedHosts 只含裸 IP）判 fence deny 403（响应体裸文本 forbidden、
+  // dsh-auth 无 denied 日志——2026-12-14 实机病根④）。
+  //
+  // 接管划界 = **官方 connection 面委托、其余放行**（精确等价 0.2.x 栅栏覆盖面）：
+  // - 委托官方（返回 undefined，bail 继续到官方 listener 判 fence + trusted
+  //   provider）：/api 前缀，以及全部经 HostConnectionService.register 注册的
+  //   dedicated RPC 通道前缀（动态记录——0.2.x 时代这两类面都有栅栏，语义连续；
+  //   connection.fetch.register 的 exact Fetch 路由按官方契约挂在 /api 下，被
+  //   /api 前缀判覆盖）。
+  // - 放行（携带 owner browserPeer，过 webserver required-policy 的 live-peer
+  //   校验）：其余路由——dsh-auth 登录面等第三方直注路由，0.2.x 等价（该面无
+  //   宿主栅栏）。policy='deny' 的路由在 bail 之前由 webserver 直接拒绝，本
+  //   listener 不触及。
+  const officialPrefixSurfaces = new Set<string>()
+  let takeoverConnection: RuntimeConnection030 | undefined
+  const carrier = input.ctx as unknown as {
+    on?: (event: 'webserver/authorize', listener: (request: { url: URL }, policy: string) => unknown) => unknown
+  }
+  if (typeof carrier.on !== 'function') {
+    throw new Error('@iasiv5/dsh-skip-browser-auth: carrier-neutral-030 profile requires an event-capable carrier context (webserver/authorize takeover)')
+  }
+  carrier.on('webserver/authorize', (request) => {
+    const pathname = request.url.pathname
+    const apiPath = input.module.API_PATH
+    if (pathname === apiPath || pathname.startsWith(`${apiPath}/`)) return undefined
+    for (const prefix of officialPrefixSurfaces) {
+      if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return undefined
+    }
+    const active = takeoverConnection
+    // 请求期 connection 恒已就绪（listener 只在行激活后可达）；缺位时委托官方
+    // listener（fail-closed），不做静默放行。
+    if (active === undefined) return undefined
+    return { kind: 'allow', peer: active.browserPeer }
+  })
+
   // 官方 0.3.0 apply 第一步：provide `connection.authentication` registry
   // （Service 基类构造把它注册为 ctx["connection.authentication"]；后续
   // HostConnectionService 构造器读取该键）。
   new module030.ConnectionAuthentication(input.ctx)
   const connection = new input.module.HostConnectionService(input.ctx, input.trustedHosts) as unknown as RuntimeConnection030
+  takeoverConnection = connection
   const fetchHandler = connection.createSharedFetchHandler(input.module.API_PATH)
   if (typeof connection.admit !== 'function' || typeof connection.isTrustedRequest !== 'function') {
     throw new Error('@iasiv5/dsh-skip-browser-auth: carrier-neutral-030 profile requires the 0.1.7+ admit()/isTrustedRequest() connection seam')
@@ -137,7 +178,13 @@ export function createCarrierNeutral030Runtime(input: HostAdapterInput): HostRun
     throw new Error('@iasiv5/dsh-skip-browser-auth: carrier-neutral-030 connection lacks its RPC register seam')
   }
   service.register = function registerWithCarrier(_owner: unknown, channel: string, handler: unknown): unknown {
-    return originalRegister.call(this, input.ctx, channel, handler)
+    const disposer = originalRegister.call(this, input.ctx, channel, handler)
+    // 接管划界的动态面登记：dedicated RPC 通道前缀委托官方栅栏（0.2.x 等价）。
+    officialPrefixSurfaces.add(channel)
+    return () => {
+      officialPrefixSurfaces.delete(channel)
+      return typeof disposer === 'function' ? disposer() : disposer
+    }
   }
 
   // Trusted-network credential provider：官方 authorize listener 的鉴权流 =
