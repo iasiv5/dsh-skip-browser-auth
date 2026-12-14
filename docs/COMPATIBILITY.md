@@ -631,6 +631,36 @@ cordis 4 装载面（gate 三表达式与宿主守卫的依赖）**零漂移**�
 
 第 6 条（真实 DSH 0.3.0-rc.1 宿主 active checklist）：待宿主升级后按 DESIGN 清单执行；预期断言 = 横幅逐字输出、无 token `GET /` 200、伪造 Host 403、`/?token=x` 303 `./`、`/connect` 无交换端点、本 boot 守卫零 `skipping profile bundle`。
 
+### 5.21 缺陷修复记录：v5 `connection.authentication` 重复注册 + 官方 `authentication-token` 行收编（0.5.1，2026-12-14）
+
+**实机病根（journal 原文，Host A 0.3.0-rc.1 + 插件 0.5.0，2026-12-14 10:26）**：
+
+```
+trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connection.authentication" has been registered at <@iasiv5/dsh-skip-browser-auth>
+    at new ConnectionAuthentication (@deepseek-ai/dsh-client-connection/lib/index.js:607:3)
+    at createCarrierNeutral030Runtime (@iasiv5/dsh-skip-browser-auth/lib/adapters/carrier-neutral-030.js:57:5)
+```
+
+后果链：`trusted-network` provider 未注册成功 → 未认证 `POST /auth/login` 被宿主认证栅栏拒 403（响应体裸文本 `forbidden`，无 dsh-auth denied 日志 = 请求未达 handler）；GET 面靠宿主 fallback GET 分支可用（登录页 HTML/静态资源 303/200 正常）；BrowserAuth 替换横幅恰 1、无 token `GET /` 200——host adapter 主链路活着，仅 `connection.authentication` 注册这条腿废了。journal 同窗口 `2 entries did not activate`：`trusted-connection`（pending waiting for webRuntime——0.3.0 无该服务，互斥机制预期内）+ `trusted-connection-030`（本错误）。
+
+**根因（上游语义审计，0.3.0-rc.1 源码与捆绑产物逐行核对）**：
+
+1. **cordis 4.2.0（宿主捆绑）的 Service provide 非幂等且 root 级唯一**：`ctx.reflect.provide(name)` 把 store 以 root 级 isolate key 索引（`this.ctx[symbols.root][symbols.isolate][name] ??= Symbol(name)`，`Context.root` = `Symbol.for('cordis.root')` 全应用共享）——**同 root 内同名服务第二次 provide 无论在哪个 fiber 都 throw** `service "…" has been registered at <第一注册 fiber 的 display name>`（display name = 插件 `name` 导出，故错误里只见插件名不见行 id）。最小探针（cordis 4.2.0 + 真实 0.3.0-rc.1 connection 包）：同 root 两个插件 fiber 各 `new ConnectionAuthentication(ctx)`，第二个必炸，消息与 journal 逐字一致。
+2. **宿主存在第二加载通道**：journal 10:26:16 先有一次成功 apply（横幅 + provider + 路由注册），10:26:19 `trusted-connection-030` 行的 apply 撞墙——同一 host 入口在同一 root 内被 apply 两次。第二通道的确切行 id 未定位（宿主侧行为，journal 只呈现 fiber display name）；组合复现以「patch 行 + 显式第二通道行」双路径加载等价覆盖。
+3. **v5 adapter 无条件 provide**：`createCarrierNeutral030Runtime` 第一步 `new ConnectionAuthentication(ctx)`（官方 0.3.0 apply 第一步的复刻）——任何重复 apply 必撞。v4 及以下 adapter 不 provide 该服务（0.2.1 的 `HostConnectionService` 虽也 `super(ctx, "connection")` provide，0.2.x 宿主无实机第二加载通道），**按 0.5.1 范围裁决不扩守卫**，记录在此。
+
+**修复（apply 层激活幂等守卫，`src/index.ts`）**：`carrier-neutral-030` 代际 apply 在同步段（先于首个 await，消除双 apply 交错竞态）做 check-and-set——键为 `ctx[Symbol.for('cordis.root')]`（cordis 4.2.0 公开静态属性 `Context.root` 的注册名）的模块级 WeakSet；同 root 已有激活态时零副作用跳过（固定通知可 grep、横幅不重复、路由与 trusted provider 由第一通道维持）；成功后经 `ctx.effect` 在 fiber dispose 时清键（行停用后重启可正常再激活）；激活中途抛错回滚键（宿主重试不被误跳）。**对外行为语义不变**：BrowserAuth skipped 横幅 + 无 token `GET /` 200 + 认证 provider 就位（未认证 POST 能到达 handler）的实机预期与 0.5.0 完全一致。
+
+**manifest 收编（patch 末行，`write-patch.mjs` 生成）**：新增顶层第三行 `- id: authentication-token` / `name: '@deepseek-ai/dsh-host-authentication-token'`（id/name 照抄官方 0.3.0 web-app patch L274–275）/ `disabled: <GATE_ROW_ALLOWED_EXPRESSION_V5 原样>`——与 `trusted-connection-030` 行绑定同一常量（不加否定）：**Replacement 激活 ⇔ 官方 token 行禁用**（cookie/launch-token provider 不注册，trusted-network provider 成唯一凭据权威）；**Replacement 休眠 ⇔ 官方行保持 enabled**（desktop、版本漂移、官方 connection 行未禁/名字漂移任一成立时，官方链完整，fail-closed；激活/禁用严格同态）。核销 0.5.0 遗留观察「patch 保持两行结构、未禁用官方 authentication-token 行」。取代协调者 2026-12-14 临时写在 profile 补丁层的手写条目（`- id: authentication-token` + `disabled: true`，无条件禁用）；**0.5.1 装机后该手写条目应移除**。已知副作用：0.3.0 以下宿主无该行，组合期 warn `patch: entry "authentication-token" not found` 整条跳过（include 的 patch 合并语义：id 找不到 warn 并跳过该条，不炸启动，属已知 no-op）。
+
+**测试证据**：
+
+- 注册幂等（`tests/composition/v5-duplicate-activation.test.mjs`）：真实 `*-rc301` fixture + 宿主同版本 cordis 4.2.0 三件套，rows 同时含 `trusted-connection-030`（patch insert）与第二通道行（同包同 inject 同 config）；修复前红——`trusted-connection-030` apply 抛 `service "connection.authentication" has been registered at <@iasiv5/dsh-skip-browser-auth>`（logger buffer 捕获，文本与 journal 逐字一致）；修复后绿——横幅恰 1、抑制通知恰 1、冲突零命中、未认证 dedicated RPC 200 可达 handler。
+- 官方行门控（`tests/composition/v5-authentication-token-gate.test.mjs`）：三场景端到端——v5 激活 ⇒ token 行 disabled 且不加载；desktop ⇒ token 行 enabled 且加载（Replacement dormant）；runtime 锚点版本漂移 ⇒ 同上 fail-closed。判定用 `entry.disabled`（loader Entry 现算 getter；`options.disabled` 恒为原始 `!!js` 节点，loader-rc30 `_resolveDisabled` 契约「The raw node stays in the options」）。
+- patch 结构（`tests/patch.test.mjs`）：2→3 行断言 + row3 表达式等值断言 + 各代际求值方向（v5 pair ⇒ 禁；v4 pair/desktop/rc.2 runtime ⇒ 不禁）。
+
+**装机后实机核对清单（0.5.1）**：① journal 无 `has been registered at <@iasiv5` 锚点；② `trusted-connection-030` 不再出现于 did-not-activate（警告总数应降为 1——仅 `trusted-connection` pending）；③ BrowserAuth 替换横幅恰 1；④ 未认证 `POST /auth/login` 不再 403-forbidden（能到达 dsh-auth handler）；⑤ `dsh --profile web --dump-config` 中 `authentication-token` 行带 `disabled: true` 且头注标 patched by 本插件 patch 层；⑥ 手写临时条目移除后 ⑤ 仍成立。
+
 ## 6. 当前验证状态
 
 已通过：

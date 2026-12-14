@@ -8,6 +8,13 @@
 //   - trusted-connection-030：0.3.0+ 代际（inject webStartup——官方 0.3.0
 //     connection 行仍 inject webStartup、读 ctx.webStartup.trustedHosts，与本行
 //     同款；行绑定仅 carrier-neutral-v5，与 021 行的区分只落在绑定集合）。
+// 末行（0.5.1 起）收编官方 authentication-token 行的禁用：官方 0.3.0 web-app
+// patch 在 connection 行后新增 `- id: authentication-token`（BrowserAuth 本体，
+// cookie/launch-token provider）；Replacement 激活前提全真时禁用它，使
+// trusted-network provider 成唯一凭据权威——表达式与 trusted-connection-030
+// 行的行绑定同一常量（激活 ⇔ 禁用严格同态；休眠 ⇒ 官方行保持 enabled，
+// fail-closed）。0.3.0 以下宿主无此行，组合 warn `patch: entry
+// "authentication-token" not found` 整条跳过（已知 no-op，不炸启动）。
 // 探针失败、行绑定失败、后续层覆盖，任一不成立 Replacement 即保持 dormant
 // （fail-closed）。
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -81,6 +88,17 @@ const patchList = [
       },
     ],
   },
+  {
+    // 0.5.1 收编（见文件头注）：官方 authentication-token 行禁用随 v5 激活态走。
+    // disabled 表达式与 trusted-connection-030 行绑定同一常量（不加否定）：
+    // v5 激活前提全真 ⇔ 本行 disabled ⇔ 官方 BrowserAuth provider 不注册，
+    // trusted-network provider 成唯一凭据权威；前提任一不成立（版本漂移、
+    // desktop、官方 connection 行未禁/名字漂移）⇒ 本行 enabled，官方链完整。
+    // 0.3.0 以下宿主无此行：组合期 warn not found 整条跳过，属已知 no-op。
+    id: 'authentication-token',
+    name: '@deepseek-ai/dsh-host-authentication-token',
+    disabled: { __jsExpr: GATE_ROW_ALLOWED_EXPRESSION_V5 },
+  },
 ]
 
 const header = [
@@ -93,6 +111,11 @@ const header = [
   '# trusted-connection-021/webStartup；0.3.0+ = trusted-connection-030/webStartup；',
   '# id 集合互斥，任何宿主至多激活一行），',
   '# 各行 config 携带 profile id，disabled 为行绑定表达式的否定。',
+  '# 末行把官方 authentication-token 行（0.3.0 web-app patch 的 BrowserAuth 本体）',
+  '# 的 disabled 绑定到 trusted-connection-030 行的同一激活前提：Replacement 激活',
+  '# ⇔ 官方 token 行禁用（trusted-network provider 唯一权威）；Replacement 休眠',
+  '# ⇒ 官方行保持 enabled（fail-closed）。0.3.0 以下宿主无此行，组合 warn 跳过',
+  '# 属已知 no-op。',
   '# 任何门控条件不成立（锚点解析失败、版本漂移、行不存在、名字漂移、',
   '# 官方行未禁用），Replacement 一律保持 dormant（fail-closed）。探针为假时，',
   '# 即使后续 patch 层把官方行强制 disabled，行绑定内嵌探针仍保持 dormant。',

@@ -50,9 +50,9 @@ test('repository contains a generated cordis.patch.yml', () => {
 
 const patchList = yaml.load(readFileSync(patchPath, 'utf8'), { schema })
 
-test('patch list has exactly two rows', () => {
+test('patch list has exactly three rows', () => {
   assert.equal(Array.isArray(patchList), true)
-  assert.equal(patchList.length, 2)
+  assert.equal(patchList.length, 3)
 })
 
 test('row 1 patches the official connection row with the probe expression and nothing else', () => {
@@ -61,6 +61,16 @@ test('row 1 patches the official connection row with the probe expression and no
   assert.equal(row1.id, 'connection')
   assert.equal(row1.name, CONNECTION_PACKAGE)
   assert.deepEqual(row1.disabled, { __jsExpr: GATE_PROBE_EXPRESSION })
+})
+
+test('row 3 disables the official authentication-token row with the v5 row-binding expression', () => {
+  // 0.5.1 收编：disabled 表达式与 trusted-connection-030 行绑定同一常量（不加
+  // 否定）——Replacement 激活 ⇔ 官方 token 行禁用；休眠 ⇒ 官方行保持 enabled。
+  const row3 = patchList[2]
+  assert.deepEqual(Object.keys(row3).sort(), ['disabled', 'id', 'name'])
+  assert.equal(row3.id, 'authentication-token')
+  assert.equal(row3.name, '@deepseek-ai/dsh-host-authentication-token')
+  assert.deepEqual(row3.disabled, { __jsExpr: GATE_ROW_ALLOWED_EXPRESSION_V5 })
 })
 
 test('row 2 inserts three generation-partitioned plugin rows with negated row gates', () => {
@@ -113,6 +123,9 @@ test('generation partition: on a 0.2.1 pair only the webStartup row activates (a
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[1].config.compatibilityProfile.__jsExpr), 'carrier-neutral-v4')
   // v5 行在 v4 pair 上必须拒绝（绑定集合互斥）。
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[2].disabled.__jsExpr), true)
+  // 官方 authentication-token 行在 v4 pair 上保持 enabled（Replacement 休眠 ⇒
+  // 不禁官方行，fail-closed）。
+  assert.equal(evaluateWith(v4Ctx, patchList[2].disabled.__jsExpr), false)
 
   const v3 = await writeGateFixtures(t, {
     runtimeVersion: '0.2.0-rc.2',
@@ -137,6 +150,8 @@ test('generation partition: on a 0.3.0 pair only the trusted-connection-030 row 
   assert.equal(evaluateWith(v5Ctx, patchList[1].insert[1].disabled.__jsExpr), true)
   assert.equal(evaluateWith(v5Ctx, patchList[1].insert[2].disabled.__jsExpr), false)
   assert.equal(evaluateWith(v5Ctx, patchList[1].insert[2].config.compatibilityProfile.__jsExpr), 'carrier-neutral-v5')
+  // 官方 authentication-token 行随 Replacement 激活被禁用（唯一权威语义）。
+  assert.equal(evaluateWith(v5Ctx, patchList[2].disabled.__jsExpr), true)
 })
 
 test('active composition: the two rows evaluate exclusively (official disabled, plugin enabled)', async (t) => {
@@ -172,10 +187,13 @@ test('plugin row stays dormant when the official row is not disabled or its name
   const notDisabled = { options: { id: 'connection', name: CONNECTION_PACKAGE }, disabled: false }
   const ctxA = activeRowCtx(notDisabled, urls)
   assert.equal(evaluateWith(ctxA, patchList[1].insert[0].disabled.__jsExpr), true)
+  // Replacement 休眠（官方行未禁）⇒ 官方 authentication-token 行不被禁。
+  assert.equal(evaluateWith(ctxA, patchList[2].disabled.__jsExpr), false)
 
   const wrongName = { options: { id: 'connection', name: '@deepseek-ai/dsh-client-connection-wrong' }, disabled: true }
   const ctxB = activeRowCtx(wrongName, urls)
   assert.equal(evaluateWith(ctxB, patchList[1].insert[0].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(ctxB, patchList[2].disabled.__jsExpr), false)
 })
 
 test('bundled-connection-on-old-host composition keeps both rows dormant (2026-09-05 incident)', async (t) => {
@@ -192,6 +210,7 @@ test('bundled-connection-on-old-host composition keeps both rows dormant (2026-0
   const ctx = activeRowCtx(official, urls)
   assert.equal(evaluateWith(ctx, patchList[0].disabled.__jsExpr), false)
   assert.equal(evaluateWith(ctx, patchList[1].insert[0].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(ctx, patchList[2].disabled.__jsExpr), false)
 })
 
 test('generated patch embeds the desktop-host gate in all three expressions', () => {
@@ -214,6 +233,8 @@ test('patch expressions stay dormant when the desktop host package is present', 
   assert.equal(evaluateWith(ctx, patchList[0].disabled.__jsExpr), false)
   assert.equal(evaluateWith(ctx, patchList[1].insert[0].config.compatibilityProfile.__jsExpr), null)
   assert.equal(evaluateWith(ctx, patchList[1].insert[0].disabled.__jsExpr), true)
+  // desktop 休眠 ⇒ 官方 authentication-token 行保持 enabled。
+  assert.equal(evaluateWith(ctx, patchList[2].disabled.__jsExpr), false)
 })
 
 test('patch expressions stay dormant under desktop launcher argv (package unreachable)', async (t) => {
@@ -231,4 +252,5 @@ test('patch expressions stay dormant under desktop launcher argv (package unreac
   assert.equal(evaluateWith(ctx, patchList[0].disabled.__jsExpr), false)
   assert.equal(evaluateWith(ctx, patchList[1].insert[0].config.compatibilityProfile.__jsExpr), null)
   assert.equal(evaluateWith(ctx, patchList[1].insert[0].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(ctx, patchList[2].disabled.__jsExpr), false)
 })

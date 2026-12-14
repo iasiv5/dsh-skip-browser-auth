@@ -53,6 +53,25 @@ const PROFILE_GLOBAL = '__DSH_SKIP_BROWSER_AUTH_PROFILE__'
 const RECOVERY_GLOBAL = '__DSH_CONNECTION_RECOVERY__'
 const WHITELIST_TEXT = `[${GATE_VERSIONS.map((version) => `'${version}'`).join(', ')}]`
 
+/**
+ * cordis 4.2.0（0.3.0-rc.1 宿主捆绑）的 Service provide store 以 root 级
+ * isolate key 索引（`Context.root` = `Symbol.for('cordis.root')`，全应用共享）：
+ * 同 root 内 `connection.authentication` 只能 provide 一次，第二次 provide
+ * （无论哪个 fiber）直接 throw `service "…" has been registered at <…>`。
+ * v5 adapter 的 apply 无条件先 provide 该服务（官方 0.3.0 apply 第一步的复刻），
+ * 宿主以任何第二通道对同一入口重复 apply 时整行以 did-not-activate 收场
+ * （2026-12-14 实机 journal 病根）。本表是 carrier-neutral-030 的激活幂等守卫：
+ * check-and-set 在 apply 的同步段完成（先于第一个 await，消除双 apply 交错竞态），
+ * fiber dispose 经 effect 清键，允许同 root 后续 apply（行停用后重启）正常激活。
+ * 仅 v5 读/写：早期代际 adapter 不 provide 任何 Service（0.2.x 宿主无实机触发
+ * 通道，按 0.5.1 范围裁决不扩大）；desktop 休眠路径早于守卫返回，不受影响。
+ */
+const ACTIVE_V5_ACTIVATION_ROOTS = new WeakSet<object>()
+/** cordis 4.2.0 root-context symbol（公开静态属性 `Context.root` 的注册名）。 */
+const CORDIS_ROOT_KEY = Symbol.for('cordis.root')
+/** 重复激活跳过的固定通知（可 grep；横幅仍恰 1，由第一通道输出）。 */
+const DUPLICATE_SUPPRESSED_NOTICE = '@iasiv5/dsh-skip-browser-auth: trusted-network replacement is already active in this process; duplicate activation suppressed (cordis 4.2.0 provides "connection.authentication" root-wide; a second provide would fail the registering entry).'
+
 function assertImageBodyCapacity(ctx: Context, maxRequestBodyBytes: number): void {
   const attachments = (ctx.get as (name: string) => unknown)('attachments') as
     | { imageLimits: { maxMessageImageBytes: number } }
@@ -260,16 +279,43 @@ export async function apply(ctx: Context, config?: TrustedConnectionConfig): Pro
   assertImageBodyCapacity(ctx, maxRequestBodyBytes)
 
   const profile = assertGateBackstop(ctx, config?.compatibilityProfile) ?? directProfile(config?.compatibilityProfile)
-  const module = await loadRuntimeConnectionModule(ctx)
-  const auth = createTrustedAuth(trustedHosts, profile.browserAuthSemantics)
-  const runtime = createHostRuntime(profile, {
-    ctx,
-    module,
-    trustedHosts,
-    auth,
-    maxRequestBodyBytes,
-    profileId: profile.id,
-  })
+
+  // 激活幂等守卫（0.5.1，仅 carrier-neutral-030；语义见 ACTIVE_V5_ACTIVATION_ROOTS）：
+  // 同 root 已有激活态时零副作用跳过——横幅、路由、trusted provider 由第一通道
+  // 维持，对外行为语义不变。check-and-set 必须在本同步段完成（先于下方 await）。
+  const rootContext = (ctx as unknown as Record<symbol, unknown>)[CORDIS_ROOT_KEY]
+  let v5ActivationMarked: object | undefined
+  if (profile.hostAdapter === 'carrier-neutral-030' && rootContext instanceof Object) {
+    if (ACTIVE_V5_ACTIVATION_ROOTS.has(rootContext)) {
+      console.warn(DUPLICATE_SUPPRESSED_NOTICE)
+      return
+    }
+    ACTIVE_V5_ACTIVATION_ROOTS.add(rootContext)
+    v5ActivationMarked = rootContext
+  }
+
+  let runtime: HostRuntime
+  try {
+    const module = await loadRuntimeConnectionModule(ctx)
+    const auth = createTrustedAuth(trustedHosts, profile.browserAuthSemantics)
+    runtime = createHostRuntime(profile, {
+      ctx,
+      module,
+      trustedHosts,
+      auth,
+      maxRequestBodyBytes,
+      profileId: profile.id,
+    })
+  } catch (error) {
+    // 激活未完成：回滚守卫键，同 root 的后续 apply（如宿主重试）不被误跳。
+    if (v5ActivationMarked !== undefined) ACTIVE_V5_ACTIVATION_ROOTS.delete(v5ActivationMarked)
+    throw error
+  }
+  if (v5ActivationMarked !== undefined) {
+    ctx.effect(() => async () => {
+      ACTIVE_V5_ACTIVATION_ROOTS.delete(v5ActivationMarked)
+    }, '@iasiv5/dsh-skip-browser-auth: carrier-neutral-030 activation idempotency marker')
+  }
 
   ctx.effect(() => ctx.webServer.register(runtime.route), `@iasiv5/dsh-skip-browser-auth: ${runtime.adapterId} ${runtime.route.path} route`)
   // 代际附加路由（官方 apply 注册顺序照抄）：0.2.1 的 /connect exact 通道。
