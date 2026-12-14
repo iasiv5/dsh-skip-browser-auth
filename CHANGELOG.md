@@ -4,6 +4,11 @@
 逐版列出面向使用者的变更及当时兼容的 DSH 版本对；白名单之外的版本对插件**自动休眠**，官方行为分毫不变
 （详见 [README · 兼容版本与 profile](./README.md#兼容版本与-profile)）。
 
+## [0.5.3] - 2026-12-14
+
+- 诊断增强（0.5.2 接管面实机未生效的定位工具）：接管 listener 新增两条单次可 grep 自证日志——注册时 `login-fence takeover listener registered (api=/api, trustedHosts=N, rpcChannels=0)`（journal 缺此行 = 热部署面/加载面问题——实机跑的 lib 非本版、行未激活或 listener 注册被拦，而非判定逻辑）与首次放行时 `login-fence takeover admitted first non-connection request for <path>`（缺此行而注册行在 = 请求被委托分支拦截，对照委托条件排查）。2026-12-14 0.5.2 实机热部署后登录面仍 403 forbidden 而组合测试全绿——代码侧已核尽 cordis bail 可达域（全局单表 + isolate filter 恒真）、`internal/listener` 注册拦截（无宿主监听者）、fiber 生命周期（官方/接管 listener 同 fiber 同生死）、双通道守卫交错（check-and-set 同步段原子）与 dsh-auth 0.2.3 路由形态（`webServer.register` 直注、无 auth 字段、不经 connection.register——不进官方面集合），剩余差异只能实机侧自证分辨；本轮无判定逻辑变更
+- 兼容 DSH：（不变）`0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`
+
 ## [0.5.2] - 2026-12-14
 
 - 修复 v5（DSH `0.3.0-rc.1`）登录面被宿主栅栏拦死（0.5.1 实机核对清单④未过项）：0.5.1 装机后注册冲突清零、横幅恰 1，但未认证 `POST /auth/login` 经反代链路仍 403（响应体裸文本 `forbidden`）且 dsh-auth 无 denied 日志——请求未达 handler。根因（上游 0.3.0 源码逐行对照）：webserver 0.3.0 给每个 route 新增 `auth` 管道（0.2.x 无此管道，`/auth/login` 等插件路由不吃宿主栅栏、直达 handler，由 dsh-auth handler 自查 origin/csrf 兜底——即 0.2.x 时代同链路可正常登录的形态）；官方 `HostConnectionService` 构造器注册的 `webserver/authorize` listener（该管道唯一 listener）对反代透传的外部 authority（Origin/Host 为部署域名而 `trustedHosts` 只含裸 IP）判 fence deny 403（webserver 对 deny 应答裸文本 `forbidden`；fence 本体 0.2.1↔0.3.0 逐字节同构，差异纯在管道覆盖面扩大）。修复：v5 adapter 在官方 listener 之前注册前置 `webserver/authorize` listener（cordis bail 按注册序、返回 undefined 让 bail 继续到官方 listener）——connection `/api` 面返回 undefined 委托官方 fence + trusted provider（该面 0.1.x–0.2.x 起就有栅栏，语义连续）；其余路由（`/auth/login` 等插件路由）按 trusted-network 语义放行并携带 owner `browserPeer`（过 webserver required-policy 的 live-peer 校验）——与 0.2.x 等价：登录面无宿主栅栏、handler 自查兜底。`policy:'deny'` 路由在 bail 之前由 webserver 直接拒绝，不触及。desktop 休眠路径早于 listener 注册返回，desktop 零影响

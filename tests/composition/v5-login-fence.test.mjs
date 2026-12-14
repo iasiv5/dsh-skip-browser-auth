@@ -60,7 +60,12 @@ async function composeV5(t, modules, rows) {
   const rc30 = await loadRc30CordisModules()
   const fixtureModules = await loadFixtureModules(entry)
   for (const [key, value] of Object.entries(modules ?? {})) fixtureModules[key] = value
-  return compose(t, {
+  const warnings = []
+  const originalWarn = console.warn
+  console.warn = (msg) => { warnings.push(String(msg)) }
+  // console.warn 拦截窗覆盖整个用例（注册自证在 compose 期、首次放行自证在
+  // 请求期）——调用方在断言结束后调用返回的 restoreWarn。
+  const composed = await compose(t, {
     probeVersion: entry.version,
     // trustedHosts 只含裸 IP（RFC 5737 文档段，镜像实机「--trusted-host 仅声明
     // IP、部署域名不在内」的形态）。
@@ -70,11 +75,18 @@ async function composeV5(t, modules, rows) {
     cordisModules: rc30,
     rows: rows ?? [...BASE_ROWS, { id: 'login-stub', name: 'dsh-sba-login-stub' }],
   })
+  return { ...composed, warnings, restoreWarn: () => { console.warn = originalWarn } }
 }
 
 test('v5: reverse-proxied login POST reaches the handler (trusted-network takeover)', async (t) => {
   const stub = makeLoginStub()
-  const { context, port } = await composeV5(t, { [stub.name]: stub.plugin })
+  const { context, port, warnings, restoreWarn } = await composeV5(t, { [stub.name]: stub.plugin })
+  try {
+
+  // 注册自证日志恰 1（可 grep；0.5.3 诊断——实机 journal 缺此行 = 热部署面/
+  // 加载面问题，而非判定逻辑）。
+  const registered = warnings.filter((line) => line.includes('login-fence takeover listener registered'))
+  assert.equal(registered.length, 1, `expected exactly one takeover registration notice, got ${registered.length}`)
 
   // 形态 B：Host 为 loopback（caddy 上游改写）而 Origin 透传部署域名——官方
   // fence 的 Origin 腿拒（修复前 403 forbidden，未达 handler）。
@@ -90,6 +102,10 @@ test('v5: reverse-proxied login POST reaches the handler (trusted-network takeov
   })
   assert.equal(proxied.status, 200, `reverse-proxied login must reach the handler, got ${proxied.status} ${proxied.body}`)
   assert.equal(stub.state.loginSeen, true, 'login handler must run for the trusted-network deployment')
+
+  // 首次放行自证恰 1，且路径为首个非 connection 请求。
+  const admitted = warnings.filter((line) => line.includes('login-fence takeover admitted first non-connection request'))
+  assert.equal(admitted.length, 1, `expected exactly one first-admission notice, got ${admitted.length}`)
 
   // 形态 C：Host/Origin 全透传部署域名——官方 fence 的 Host 腿拒（trustedHosts
   // 只含裸 IP），修复前同样 403。
@@ -114,11 +130,15 @@ test('v5: reverse-proxied login POST reaches the handler (trusted-network takeov
     body: '{}',
   })
   assert.equal(apiFence.status, 403, 'the connection /api surface must keep the official fence (Host leg)')
+  } finally {
+    restoreWarn()
+  }
 })
 
 test('v5: the login takeover still refuses a policy-deny route and cross-site /api', async (t) => {
   const stub = makeLoginStub()
-  const { port } = await composeV5(t, { [stub.name]: stub.plugin })
+  const { port, restoreWarn } = await composeV5(t, { [stub.name]: stub.plugin })
+  try {
 
   // Sec-Fetch-Site: cross-site 的登录 POST：trusted-network 接管面放行（0.2.x
   // 等价——该面无宿主跨站防线，dsh-auth handler 自查 origin/csrf 兜底）。
@@ -134,6 +154,9 @@ test('v5: the login takeover still refuses a policy-deny route and cross-site /a
     body: '{}',
   })
   assert.equal(crossSiteLogin.status, 200, 'trusted-network takeover on the login surface matches the 0.2.x behavior (no host fence)')
+  } finally {
+    restoreWarn()
+  }
 })
 
 test('v5: dedicated RPC channels registered via connection.register keep the official fence', async (t) => {
@@ -141,10 +164,11 @@ test('v5: dedicated RPC channels registered via connection.register keep the off
   // 就有栅栏的面）动态登记进官方面集合，透传域名 Host 打该通道仍 403——语义
   // 连续，不被登录面接管波及。
   const probe = makeRpcProbe()
-  const { port } = await composeV5(t, { [probe.name]: probe.plugin }, [
+  const { port, restoreWarn } = await composeV5(t, { [probe.name]: probe.plugin }, [
     ...BASE_ROWS,
     { id: 'rpc-stub', name: probe.name },
   ])
+  try {
   const evilRpc = await rawRequest(port, {
     path: `${probe.channel}/hello`,
     method: 'POST',
@@ -160,6 +184,9 @@ test('v5: dedicated RPC channels registered via connection.register keep the off
     body: JSON_ENVELOPE,
   })
   assert.equal(localRpc.status, 200, 'the same channel stays reachable via the trusted provider on loopback')
+  } finally {
+    restoreWarn()
+  }
 })
 
 const JSON_ENVELOPE = JSON.stringify({

@@ -682,6 +682,8 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 
 **装机后实机核对（0.5.2）**：① 未认证 `POST /auth/login` 经完整反代链路到达 dsh-auth handler（预期响应不再是裸 `forbidden`——或 401/302/200，以 dsh-auth handler 语义为准）；② dsh-auth 侧日志恢复（origin_denied 等 handler 级诊断可见 = 已达 handler）；③ 0.5.1 的 ①②③⑤⑦ 各项保持；④ 若 `/api` RPC 出现 403（透传形态），按 057 姿势恢复反代两头固定或宿主加 `--trusted-host <部署域名>`。
 
+**0.5.3 追记（2026-12-14，0.5.2 实机未生效的定位）**：0.5.2 热部署后登录面仍 403 forbidden（dsh-auth denied 0），组合测试全绿。代码侧核尽：cordis bail 可达域（`_hooks` 全局单表 + `Service.filter` 的 isolate 恒真比较）、`internal/listener` 注册拦截（上游无宿主监听者）、listener fiber 生命周期（官方/接管 listener 同 fiber 同生死）、双通道守卫交错（check-and-set 同步段原子，任一交错形态下接管 listener 均随完整 apply 的通道注册）、dsh-auth 0.2.3 路由形态（tarball 实证：`webServer.register` 直注 prefix route、无 auth 字段、**不经 connection.register**——不进官方面集合，接管判定应命中放行）。剩余差异超出代码侧可分辨范围，0.5.3 加两条单次自证日志交实机分辨：注册行缺失 = 热部署/加载面问题（实机 lib 非本版、行未激活或注册被拦）；注册行在而放行行缺 = 请求命中委托分支（对照 /api 前缀与 rpcChannels 集合排查）。另核 webserver 主 dispatch 403 产生点仅 authorize 管道 deny（裸文本 forbidden 应答在 admission 分支）；`webserver/request` waterfall 的 veto（不调 next 即短路）不影响本形态（sba 的 token-cleanup listener 对非根路径恒调 next）。实机侧待取证据：①journal 两条自证行；②直打 3080 的 POST /auth/login 403 复现（区分 dsh-auth Caddy 层 vs 宿主层——dsh-auth 0.2.3 bundle 自带 Caddy/forward-auth 层，其 403 不产生宿主日志）；③dump-config 中 trusted-connection-030 行激活态与 config 完整性；④dsh-auth 行激活态（其 `settings` 注入在 0.3.0 settings API 重塑后可能 apply 抛错致 /auth 路由未挂载——该形态下登录 POST 落 frontend-static fallback，应答应为 404 而非 403，可作分辨锚点）。
+
 ## 6. 当前验证状态
 
 已通过：

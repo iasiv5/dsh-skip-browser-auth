@@ -127,6 +127,11 @@ export function createCarrierNeutral030Runtime(input: HostAdapterInput): HostRun
   if (typeof carrier.on !== 'function') {
     throw new Error('@iasiv5/dsh-skip-browser-auth: carrier-neutral-030 profile requires an event-capable carrier context (webserver/authorize takeover)')
   }
+  // 注册自证（0.5.3，可 grep）：组合环境与实机的加载拓扑存在无法从代码侧区分
+  // 的差异面（2026-12-14 0.5.2 组合绿/实机红）——journal 命中本行即证明接管
+  // listener 已随本行 fiber 注册；缺失即热部署面/加载面问题，不在判定逻辑。
+  console.warn(`@iasiv5/dsh-skip-browser-auth: login-fence takeover listener registered (api=${String(input.module.API_PATH)}, trustedHosts=${input.trustedHosts.length}, rpcChannels=${officialPrefixSurfaces.size})`)
+  let takeoverAnnounced = false
   carrier.on('webserver/authorize', (request) => {
     const pathname = request.url.pathname
     const apiPath = input.module.API_PATH
@@ -138,6 +143,10 @@ export function createCarrierNeutral030Runtime(input: HostAdapterInput): HostRun
     // 请求期 connection 恒已就绪（listener 只在行激活后可达）；缺位时委托官方
     // listener（fail-closed），不做静默放行。
     if (active === undefined) return undefined
+    if (!takeoverAnnounced) {
+      takeoverAnnounced = true
+      console.warn(`@iasiv5/dsh-skip-browser-auth: login-fence takeover admitted first non-connection request for ${pathname}`)
+    }
     return { kind: 'allow', peer: active.browserPeer }
   })
 
