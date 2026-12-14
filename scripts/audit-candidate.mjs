@@ -408,7 +408,8 @@ async function main() {
         console.log('存在阻断性契约差异：不要加入既有 pairs，按 docs/COMPATIBILITY.md §5.2 新增代际与 adapter/client variant。')
       }
     }
-    if (keep) console.log(`审计目录保留: ${work}`)
+    const keepForReview = keep || verdict === 'CONTRACT-CHANGED'
+    if (keepForReview) console.log(`审计目录保留: ${work}${keep ? '' : '（CONTRACT-CHANGED 默认保留——逐文件人工定性需要它，见 know-how 060 §13）'}`)
     else rmSync(work, { recursive: true, force: true })
     process.exit(verdict === 'CONTRACT-CHANGED' ? 3 : 0)
   } catch (error) {
