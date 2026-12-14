@@ -709,7 +709,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 真实 npm fixture：登记表追加 `*-rc302` 别名（真实 0.3.0-rc.2 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 rc.2（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + evil host 403 + 同代际跨 patch 混合双向 dormant + 跨代际 dormant）。
 - `tests/manifest.test.mjs`：rc302 保持 fixture-only 别名。
 
-第 6 条（真实 DSH 0.3.0-rc.2 宿主 active checklist）待宿主升级 rc.2 后按 DESIGN 清单执行并回填本条、README 状态列与 dsh-m verified（022 纪律：verified 未经实测不填）。
+第 6 条（真实 DSH 0.3.0-rc.2 宿主 active checklist）已在 2026-12-14 的 DSH Web `0.3.0-rc.2` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.1 → rc.2 升级）通过：BrowserAuth 替换横幅恰 1、无 token `GET /` 200（应用壳 `__DSH_BOOT__` release=0.3.0-rc.2）、`/connect` 404（无交换端点）、`skipping profile bundle` 零条涉及本插件（唯一 skipping 为第三方 dsh-ops engines 守卫拒载，与本插件无关）、幂等守卫抑制行与 login-fence takeover 注册/首次放行（`/auth/verify`）自证日志全出；入口 B 域名链 `/` 303、`/auth/login` 200、`/verify` 303。dsh-m verified 回填随本轮 docs commit 后办理（022 纪律：verified 只记实测，本轮实测已齐）。
 
 ## 6. 当前验证状态
 
@@ -743,6 +743,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - `npm run test:all`：三代际全量测试通过；真实机器 pnpm layout 检查按当前环境条件跳过。
 - 真实 DSH `0.1.7-rc.2` 宿主 active checklist + 卸载回滚演练（2026-09-26，见 `docs/DESIGN.md`）。
 - 真实 DSH `0.2.0-rc.1` 宿主 active checklist（2026-09-29：宿主当日运行 rc.1，`/` 200、BrowserAuth skipped 横幅在案）。
+- 真实 DSH `0.3.0-rc.2` 宿主 active checklist（2026-12-14，Host A pnpm runtime 形态，§5.23 第 6 条：横幅恰 1、无 token `GET /` 200、`/connect` 404、登录链通）。
 - host profile 门控（§7）：desktop 桩包在场 + 白名单 pair ⇒ 组合级整体休眠；desktop-host 查询抛错/空值/怪值按包不存在处理（web 继续）。
 
 尚未宣称：
