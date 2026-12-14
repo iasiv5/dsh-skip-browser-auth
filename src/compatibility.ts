@@ -272,9 +272,24 @@ export const COMPATIBILITY_PROFILES = [
     // fence. The rc30 client variant anchors at the official minified
     // lib/client.browser.js of 0.3.0-rc.1; no other generation shares this
     // build input.
+    //
+    // 0.3.0-rc.2 joined this generation after a per-file tarball audit
+    // (§5.23): the mechanical grader returned CONTRACT-CHANGED, but every
+    // block is the computer-use (CUA) feature line or packaging form —
+    // client-connection lib/ (including the rc30 build anchor
+    // lib/client.browser.js) is byte-identical, webserver/scope/frontend-static
+    // ship manifest-only bumps, the web-app main patch is byte-identical with a
+    // field-identical connection row (its only new file cua.patch.yml is a
+    // separate computer-use preset without connection rows), app-boot swaps the
+    // inlined yaml dist for the npm yaml import with parseEntryYaml/!!js
+    // customTags line-identical plus a migrate-cua hook that early-returns
+    // unless the profile explicitly opted into the retired dsh-cua-bundle, and
+    // the runtime ships lib/src untouched with docs-only changes. rc30 keeps
+    // anchoring at 0.3.0-rc.1; no second 0.3.0-line build input is introduced.
     id: 'carrier-neutral-v5',
     pairs: [
       { runtime: '0.3.0-rc.1', connection: '0.3.0-rc.1' },
+      { runtime: '0.3.0-rc.2', connection: '0.3.0-rc.2' },
     ],
     hostAdapter: 'carrier-neutral-030',
     clientVariant: 'rc30',

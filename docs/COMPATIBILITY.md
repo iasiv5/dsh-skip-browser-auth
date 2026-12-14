@@ -686,6 +686,31 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 
 **实机终验结论（0.5.3，2026-12-14 11:34-11:43，宿主 0.3.0-rc.1 + 完整 lib 目录热部署后）**：0.5.1-0.5.3 全部生效——`takeover listener registered (api=/api, trustedHosts=2, rpcChannels=0)` 与 `admitted first non-connection request for /auth/login` 自证日志全出，未认证 POST 到达 dsh-auth handler（denied 日志恢复）。0.5.2 实测「仍 403」的根因是**部署失误而非代码**：热部署只拷 `lib/*.js` 顶层漏了 `lib/adapters/` 子目录，0.5.2/0.5.3 从未上机（代码执行序论证横幅与注册日志必然同现 → 锁定部署面，判版 `grep -c 'takeover listener registered' lib/adapters/carrier-neutral-030.js` 实锤）。最后一层 403 与插件无关：反代 caddy 的 `header_up` 用旧式占位符 `{header.X-Forwarded-Host}` 在 Caddy 2.11 解析为空，宿主 fallback 判 cross-origin——改为全名 `{http.request.header.*}` 后域名形态 POST 过 origin 校验（csrf_denied 为无凭据探针的正常挂点）；**排查教训**：本地 curl 以 IP 为 URL 时 nginx `$host`=IP，转发头一路透传 IP，域名请求链路「早已正确」的假象极易误判为修复无效。主人实机登录成功（2026-12-14 11:44 前后）= 0.3.0-rc.1 实机 active checklist 全链绿。**运维纪律沉淀**：热部署必须整目录替换（`rm -rf lib && cp -r`）；`has been registered` 类 cordis 冲突错误与「功能半通」并存时优先怀疑部署面。
 
+### 5.23 审计记录：`0.3.0-rc.2` 加入 `carrier-neutral-v5`（2026-12-14）
+
+结论：**`0.3.0-rc.2` 经逐文件人工定性后通过 §5.1 全部条件，作为第二个 pair 加入 `carrier-neutral-v5`**，未新增 adapter/client variant（rc30 继续锚定 0.3.0-rc.1；本轮实证其构建锚 `lib/client.browser.js` 与 rc.1 逐字节一致，不引入第二个 0.3.0 线构建输入）。本轮为 v5 代际首个「机械判级 CONTRACT-CHANGED 而逐文件人工定性收编」的轮次（0.2.x 时代 §5.14/§5.15 同形态）：机械阻断项全部落在 computer-use（CUA）功能演进与打包形态，均非替换面。
+
+审计方法：`npm run audit-candidate -- 0.3.0-rc.2`（基准自动取 `0.3.0-rc.1`，机器初判 CONTRACT-CHANGED，退出码 3——阻断项为 app-boot 单侧 migrate-cua 新件、web-app 新增 `cua.patch.yml` 与 runtime docs 资产；CONTRACT-CHANGED 判级下脚本不留审计目录）；随后按锚点包清单重拉六包双版 tarball `diff -rq` 逐文件人工定性（产物 `.dsh-research/tmp-0300rc2-plugin-audit/`），runtime 另行双版核对 `lib/`/`src/` 与 `docs/persistence-schema.json`。逐包结果：
+
+| 包 | 0.3.0-rc.1 → 0.3.0-rc.2 差异 | 人工定性 |
+| --- | --- | --- |
+| `@deepseek-ai/dsh-client-connection`（被替换对象 + client variant 源） | 仅 package.json/README/docs；`lib/`（含 rc30 构建锚 `lib/client.browser.js`）、`client/`、`src/` 逐字节一致 | **替换面逐字节一致** [非阻断] |
+| `@deepseek-ai/dsh-host-webserver`（DI/web carrier 契约） | 仅 package.json/README/docs | `lib/index.js` 逐字节一致 [非阻断] |
+| `@deepseek-ai/dsh-scope` | 仅 package.json/README/docs | 无阻断 |
+| `@deepseek-ai/dsh-invariants` | 两侧均未发布（该线停更延续，无对比物，非差异） | — |
+| `@deepseek-ai/dsh-host-frontend-static` | 仅 package.json/README/docs | 无阻断 |
+| `@deepseek-ai/dsh-app-boot`（boot 层，profile patch 读取） | `lib/index.js` 6782 行 diff：内联 yaml dist（§5.19 引入）整体换为 npm `yaml` 包 import（`import_dist.*` → 具名 import，`yamlOptions` → `yamlOptions$1`）；新增 `src/migrate-cua.ts` 与类型四件；`src/profile.ts` 一行——`readProfileManifest` 后串接 `migrateCuaBundle`；sourcemap 两件随动 | **patch 解析面逐行同构**：`parseEntryYaml`/`stringifyEntryYaml`/`parseSyntax` 与 `!!js` customTags（`resolve: (source) => ({ __jsExpr: source })`）两版逐行一致——内联 dist 与 npm import 为同一 `yaml` 包；patch 读取链锚点计数两版全等（`readProfilePatches` 2/2、`loadOverlayPatches` 5/5、`PROFILE_PATCH_FILENAME` 5/5、`reportSkippedBundles` 2/2、`unmetRequirements` 2/2、`assertBundlePlatform` 4/4）且 diff hunks 零触及；`migrateCuaBundle` 仅当 profile manifest 显式选装过退役的 `@deepseek-ai/dsh-cua-bundle`（bundles 或 dependencies）才触发，否则首行早退——默认 web 组合零副作用，其 YAML 改写亦以 `customTags` 把 `!!js` 保持为原始字符串节点 [非阻断] |
+| `@deepseek-ai/dsh-web-app`（浏览器壳 + 官方 patch） | 主 `cordis.patch.yml` **逐字节一致**（connection 行逐字段一致，审计脚本实测）；唯一新文件 `cua.patch.yml`（computer-use preset patch：`ui-cua` + `cua-runtime` group + provider registry 等 CUA 行，无 connection/authentication-token 行）；package.json 为版本 bump + cua 依赖五件 + `optionalDependencies`（cua-macos/windows）+ `./cua.patch.yml` 导出面 | connection 行零漂移 [非阻断] |
+| `@deepseek-ai/dsh`（runtime 本体，探针第一锚点） | `lib/`、`src/` **零 diff**；唯一修改 `docs/persistence-schema.json`（source map 条目 sources 去掉 `:行号` 后缀的元数据）；`docs/dependency-catalog.json` 移除；新增 computer-use 文档树（md/zh.md/png）与 cua-bundle 退役 upgrade-guide | gate 探针读 `@deepseek-ai/dsh/package.json` manifest 版本不受影响；捆绑 cordis/loader/include 随 runtime lib 分发、零漂移 [非阻断] |
+
+即 `0.3.0-rc.2` 在替换面上是 0.3.0-rc.1 的等价重发布：§5.1 第 1–3 条（host 入口/构造器/`admit()`/`requestBodyMode`/route/body 契约、adapter 无分支、client bundle 契约）由逐字节一致 + connection 行逐字段一致 + patch 解析面逐行同构直接满足。第 4–5 条由本轮测试满足：
+
+- gate 探针/profile 解析：`0.3.0-rc.2` 精确对正例；同代际跨 patch 混合负例（`0.3.0-rc.1` ↔ `0.3.0-rc.2` 双向）由 fixture 登记表相邻对循环自动覆盖（必须 dormant）。
+- 真实 npm fixture：登记表追加 `*-rc302` 别名（真实 0.3.0-rc.2 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 rc.2（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + evil host 403 + 同代际跨 patch 混合双向 dormant + 跨代际 dormant）。
+- `tests/manifest.test.mjs`：rc302 保持 fixture-only 别名。
+
+第 6 条（真实 DSH 0.3.0-rc.2 宿主 active checklist）待宿主升级 rc.2 后按 DESIGN 清单执行并回填本条、README 状态列与 dsh-m verified（022 纪律：verified 未经实测不填）。
+
 ## 6. 当前验证状态
 
 已通过：
@@ -712,6 +737,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 0.2.2-rc.4 真实 npm package carrier-neutral-v4 composition（§5.17：full active checklist、`/connect` 交换端点、同代际跨 patch 混合双向 dormant、npm flat 布局）
 - 0.2.2-rc.5 真实 npm package carrier-neutral-v4 composition（§5.18：full active checklist、`/connect` 交换端点、同代际跨 patch 混合双向 dormant、npm flat 布局）
 - 0.3.0-rc.1 真实 npm package carrier-neutral-v5 composition（§5.20：full active checklist、`/connect` 无交换端点（404）、无 recovery global、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
+- 0.3.0-rc.2 真实 npm package carrier-neutral-v5 composition（§5.23：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed
 - `npm run test:all`：三代际全量测试通过；真实机器 pnpm layout 检查按当前环境条件跳过。

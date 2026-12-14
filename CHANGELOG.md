@@ -4,6 +4,13 @@
 逐版列出面向使用者的变更及当时兼容的 DSH 版本对；白名单之外的版本对插件**自动休眠**，官方行为分毫不变
 （详见 [README · 兼容版本与 profile](./README.md#兼容版本与-profile)）。
 
+## [0.5.4] - 2026-12-14
+
+- 新增 DSH `0.3.0-rc.2` 支持：`npm run audit-candidate` 机械判级 CONTRACT-CHANGED（退出码 3），逐文件人工定性后按 §5.14/§5.15 先例收编为 `carrier-neutral-v5` 第二个 pair——替换面零漂移：`dsh-client-connection` `lib/`（含 rc30 构建锚 `client.browser.js`）逐字节一致，webserver/scope/frontend-static 仅清单 bump，web-app 主 patch 逐字节一致且 connection 行逐字段一致，runtime `lib/`/`src/` 零 diff。机械阻断全部非替换面：app-boot 内联 yaml dist 换 npm `yaml` import（`parseEntryYaml` 与 `!!js` customTags 逐行同构，patch 读取链锚点计数全等）+ 新增 `migrate-cua`（仅显式选装过退役 `dsh-cua-bundle` 的 profile 触发，默认早退）；web-app 新增 `cua.patch.yml`（computer-use preset，无 connection 行）与 cua 可选依赖；runtime 仅 docs 目录演进（persistence-schema 元数据 + computer-use 文档树），见 docs/COMPATIBILITY.md §5.23
+- 测试：登记表追加 `*-rc302` 真实 npm fixture 别名；`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.3.0-rc.2（full active checklist + `/connect` 无交换端点 + 无 recovery global + 同代际跨 patch 混合双向 dormant）
+- 实机验证：本轮完成源码审计级 + 真实 npm fixture 组合测试级；宿主 0.3.0-rc.2 实机 active checklist 待宿主升级轮补做后回填 §5.23 与 dsh-m verified（022 纪律：verified 未经实测不填）
+- 兼容 DSH：`0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`
+
 ## [0.5.3] - 2026-12-14
 
 - 诊断增强（0.5.2 接管面实机未生效的定位工具）：接管 listener 新增两条单次可 grep 自证日志——注册时 `login-fence takeover listener registered (api=/api, trustedHosts=N, rpcChannels=0)`（journal 缺此行 = 热部署面/加载面问题——实机跑的 lib 非本版、行未激活或 listener 注册被拦，而非判定逻辑）与首次放行时 `login-fence takeover admitted first non-connection request for <path>`（缺此行而注册行在 = 请求被委托分支拦截，对照委托条件排查）。2026-12-14 0.5.2 实机热部署后登录面仍 403 forbidden 而组合测试全绿——代码侧已核尽 cordis bail 可达域（全局单表 + isolate filter 恒真）、`internal/listener` 注册拦截（无宿主监听者）、fiber 生命周期（官方/接管 listener 同 fiber 同生死）、双通道守卫交错（check-and-set 同步段原子）与 dsh-auth 0.2.3 路由形态（`webServer.register` 直注、无 auth 字段、不经 connection.register——不进官方面集合），剩余差异只能实机侧自证分辨；本轮无判定逻辑变更
