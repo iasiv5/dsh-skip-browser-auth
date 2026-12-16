@@ -286,10 +286,22 @@ export const COMPATIBILITY_PROFILES = [
     // unless the profile explicitly opted into the retired dsh-cua-bundle, and
     // the runtime ships lib/src untouched with docs-only changes. rc30 keeps
     // anchoring at 0.3.0-rc.1; no second 0.3.0-line build input is introduced.
+    //
+    // 0.3.0-rc.3 joined this generation after a per-file tarball audit
+    // (§5.24): the mechanical grader returned CONTRACT-CHANGED on docs-only
+    // drift — the runtime ships lib/ and src/ untouched and its 17 changed
+    // files are all docs/images plus the new v0.3.0-rc.2 upgrade-guide tree;
+    // client-connection, host-webserver, scope, host-frontend-static and
+    // app-boot ship manifest-only bumps (invariants stayed unpublished on
+    // both sides); the web-app main patch differs only by two appended preset
+    // rows in presets/chat.patch.yml with a field-identical connection row.
+    // rc30 keeps anchoring at 0.3.0-rc.1; no second 0.3.0-line build input is
+    // introduced.
     id: 'carrier-neutral-v5',
     pairs: [
       { runtime: '0.3.0-rc.1', connection: '0.3.0-rc.1' },
       { runtime: '0.3.0-rc.2', connection: '0.3.0-rc.2' },
+      { runtime: '0.3.0-rc.3', connection: '0.3.0-rc.3' },
     ],
     hostAdapter: 'carrier-neutral-030',
     clientVariant: 'rc30',

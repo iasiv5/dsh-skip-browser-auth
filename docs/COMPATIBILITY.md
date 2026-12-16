@@ -711,6 +711,31 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 
 第 6 条（真实 DSH 0.3.0-rc.2 宿主 active checklist）已在 2026-12-14 的 DSH Web `0.3.0-rc.2` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.1 → rc.2 升级）通过：BrowserAuth 替换横幅恰 1、无 token `GET /` 200（应用壳 `__DSH_BOOT__` release=0.3.0-rc.2）、`/connect` 404（无交换端点）、`skipping profile bundle` 零条涉及本插件（唯一 skipping 为第三方 dsh-ops engines 守卫拒载，与本插件无关）、幂等守卫抑制行与 login-fence takeover 注册/首次放行（`/auth/verify`）自证日志全出；入口 B 域名链 `/` 303、`/auth/login` 200、`/verify` 303。dsh-m verified 回填随本轮 docs commit 后办理（022 纪律：verified 只记实测，本轮实测已齐）。
 
+### 5.24 审计记录：`0.3.0-rc.3` 加入 `carrier-neutral-v5`（2026-12-16）
+
+结论：**`0.3.0-rc.3` 经逐文件人工定性后通过 §5.1 全部条件，作为第三个 pair 加入 `carrier-neutral-v5`**，未新增 adapter/client variant（rc30 继续锚定 0.3.0-rc.1；本轮实证 `@deepseek-ai/dsh-client-connection` `lib/`——含 rc30 构建锚 `lib/client.browser.js`——仍与 rc.1 逐字节一致，不引入第二个 0.3.0 线构建输入）。本轮为 v5 代际第二个「机械判级 CONTRACT-CHANGED 而逐文件人工定性收编」的轮次：机械阻断项全部落在 docs/图片/新增 upgrade-guide 文档资产，均非替换面。
+
+审计方法：`npm run audit-candidate -- 0.3.0-rc.3`（基准自动取 `0.3.0-rc.2`，机器初判 CONTRACT-CHANGED，退出码 3——阻断项为 runtime docs 资产：`docs/user/guide/computer-use-enable*.png` 二进制改写与 `docs/upgrade-guide/v0.3.0-rc.2/*` 六件新增（chat-tools / computer-use-skill / cua-default-enabled 三题双语指南，0.3.0-rc.2 行为变化的文档补录）；审计目录已按 know-how 060 §13 纪律逐文件人工定性）；runtime 另行全量 `diff -rq` 复核：17 处差异全部落在 docs/图片/upgrade-guide/package.json，**`lib/` 零 diff**。逐包结果：
+
+| 包 | 0.3.0-rc.2 → 0.3.0-rc.3 差异 | 人工定性 |
+| --- | --- | --- |
+| `@deepseek-ai/dsh-client-connection`（被替换对象 + client variant 源） | 仅 package.json/README/docs | **替换面逐字节一致**（含 rc30 构建锚 `lib/client.browser.js`）[非阻断] |
+| `@deepseek-ai/dsh-host-webserver`（DI/web carrier 契约） | 仅 package.json/README/docs | `lib/index.js` 逐字节一致 [非阻断] |
+| `@deepseek-ai/dsh-scope` | 仅 package.json/README/docs | 无阻断 |
+| `@deepseek-ai/dsh-invariants` | 两侧均未发布（该线停更延续，无对比物，非差异） | — |
+| `@deepseek-ai/dsh-host-frontend-static` | 仅 package.json/README/docs | 无阻断 |
+| `@deepseek-ai/dsh-app-boot`（boot 层，profile patch 读取） | 仅 package.json/README/docs | 无阻断 |
+| `@deepseek-ai/dsh-web-app`（浏览器壳 + 官方 patch） | 唯一代码差异 `presets/chat.patch.yml` 追加两行 preset（`optional-working-directory-context` + `tool-registry-native`：chat 预设工具收窄至 `web_search`/`web_fetch` 并省略 cwd 提示，随包 upgrade-guide `v0.3.0-rc.2/chat-tools` 补录迁移说明）；connection 行**逐字段一致**（审计脚本实测） | connection 行零漂移 [非阻断] |
+| `@deepseek-ai/dsh`（runtime 本体，探针第一锚点） | `lib/`、`src/` **零 diff**；17 处差异 = `docs/user/guide/computer-use-enable*.png` 两张改写 + `docs/upgrade-guide/v0.3.0-rc.2/` 六件新增（三题双语）+ package.json | gate 探针读 `@deepseek-ai/dsh/package.json` manifest 版本不受影响；捆绑 cordis/loader/include 随 runtime lib 分发、零漂移 [非阻断] |
+
+即 `0.3.0-rc.3` 在替换面上是 0.3.0-rc.2 的等价重发布：§5.1 第 1–3 条（host 入口/构造器/`admit()`/`requestBodyMode`/route/body 契约、adapter 无分支、client bundle 契约）由逐字节一致 + connection 行逐字段一致直接满足。第 4–5 条由本轮测试满足：
+
+- gate 探针/profile 解析：`0.3.0-rc.3` 精确对正例；同代际跨 patch 混合负例（`0.3.0-rc.2` ↔ `0.3.0-rc.3` 双向）由 fixture 登记表相邻对循环自动覆盖（必须 dormant）。
+- 真实 npm fixture：登记表追加 `*-rc303` 别名（真实 0.3.0-rc.3 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 rc.3（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + evil host 403 + 同代际跨 patch 混合双向 dormant + 跨代际 dormant）。
+- `tests/manifest.test.mjs`：rc303 保持 fixture-only 别名（registry 循环自动覆盖）。
+
+第 6 条（真实 DSH 0.3.0-rc.3 宿主 active checklist）：待宿主升级轮（0.3.0-rc.2 → rc.3，2026-12-16 Host A pnpm runtime 形态）补做后回填本节与 dsh-m verified（022 纪律：verified 只记实测）。
+
 ## 6. 当前验证状态
 
 已通过：
@@ -738,6 +763,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 0.2.2-rc.5 真实 npm package carrier-neutral-v4 composition（§5.18：full active checklist、`/connect` 交换端点、同代际跨 patch 混合双向 dormant、npm flat 布局）
 - 0.3.0-rc.1 真实 npm package carrier-neutral-v5 composition（§5.20：full active checklist、`/connect` 无交换端点（404）、无 recovery global、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.2 真实 npm package carrier-neutral-v5 composition（§5.23：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
+- 0.3.0-rc.3 真实 npm package carrier-neutral-v5 composition（§5.24：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed
 - `npm run test:all`：三代际全量测试通过；真实机器 pnpm layout 检查按当前环境条件跳过。
