@@ -8,7 +8,7 @@
 
 - 新增 DSH `0.3.0-rc.4` 支持：`npm run audit-candidate` 机械判级 RE-PUBLISH（退出码 0），按快速通道收编为 `carrier-neutral-v5` 第四个 pair——8 个锚点包（基准 0.3.0-rc.3）差异全部落在 package.json/README/docs（`dsh-invariants` 两侧均未发布延续），替换面零代码漂移；随包 upgrade-guide 无 v0.3.0-rc.4 目录（docs 滞后一版发布形态，与 RE-PUBLISH 判级互证），见 docs/COMPATIBILITY.md §5.25
 - 测试：登记表追加 `*-rc304` 真实 npm fixture 别名；`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.3.0-rc.4（full active checklist + `/connect` 无交换端点 + 无 recovery global + 同代际跨 patch 混合双向 dormant）
-- 实机验证：本轮完成源码审计级 + 真实 npm fixture 组合测试级；宿主 0.3.0-rc.4 实机 active checklist 待宿主升级轮补做后回填 §5.25 与 dsh-m verified（022 纪律：verified 未经实测不填）
+- 实机验证：源码审计级 + 真实 npm fixture 组合测试级 + 宿主 0.3.0-rc.4 实机 active checklist（2026-12-18 升级轮全过，横幅恰 1、无 token `GET /` 200、`/connect` 404、登录链通），已回填 §5.25；dsh-m verified 回填随 docs commit 办理
 - 兼容 DSH：`0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`
 
 ## [0.5.5] - 2026-12-16

@@ -746,7 +746,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 真实 npm fixture：登记表追加 `*-rc304` 别名（真实 0.3.0-rc.4 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 rc.4（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + evil host 403 + 同代际跨 patch 混合双向 dormant + 跨代际 dormant）。
 - `tests/manifest.test.mjs`：rc304 保持 fixture-only 别名（registry 循环自动覆盖）。
 
-第 6 条（真实 DSH 0.3.0-rc.4 宿主 active checklist）：待宿主升级轮补做后回填本条与 §6（0.5.5 轮先例：先发版收编、宿主升级后 docs commit 补实机证据；022 纪律：verified 只记实测）。
+第 6 条（真实 DSH 0.3.0-rc.4 宿主 active checklist）：已在 2026-12-18 的 DSH Web `0.3.0-rc.4` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.3 → rc.4 升级；插件 0.5.6 先行装机、随宿主重启生效）通过：BrowserAuth 替换横幅恰 1、无 token `GET /` 200（应用壳 `__DSH_BOOT__` release={version:"0.3.0-rc.4",commit:"63fc956"}）、`/connect` 404（无交换端点）、`skipping profile bundle` 唯一条为第三方 dsh-ops engines 守卫拒载（与本插件无关，journal 原文 Exact-version exemption: not active）、幂等守卫横幅不重复与 login-fence takeover 注册/首次放行（`/auth/verify`）自证日志全出；入口 B 域名链 `/` 303、`/auth/login` 200、`/verify` 303。dsh-m verified 回填随本轮 docs commit 后办理（022 纪律：verified 只记实测，本轮实测已齐）。
 
 ## 6. 当前验证状态
 
@@ -777,6 +777,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 0.3.0-rc.2 真实 npm package carrier-neutral-v5 composition（§5.23：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.3 真实 npm package carrier-neutral-v5 composition（§5.24：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.4 真实 npm package carrier-neutral-v5 composition（§5.25：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
+- 真实 DSH `0.3.0-rc.4` 宿主 active checklist（2026-12-18，Host A pnpm runtime 形态，§5.25 第 6 条：横幅恰 1、无 token `GET /` 200、`/connect` 404、登录链通）。
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed
 - `npm run test:all`：三代际全量测试通过；真实机器 pnpm layout 检查按当前环境条件跳过。
