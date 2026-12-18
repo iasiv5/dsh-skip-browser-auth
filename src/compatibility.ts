@@ -297,11 +297,20 @@ export const COMPATIBILITY_PROFILES = [
     // rows in presets/chat.patch.yml with a field-identical connection row.
     // rc30 keeps anchoring at 0.3.0-rc.1; no second 0.3.0-line build input is
     // introduced.
+    //
+    // 0.3.0-rc.4 joined this generation after a per-file tarball audit
+    // (§5.25): the mechanical grader returned RE-PUBLISH (exit 0) — every
+    // anchor package (dsh, client-connection, host-webserver, scope,
+    // host-frontend-static, app-boot, web-app) ships package.json/README/docs
+    // differences only, with invariants still unpublished on both sides, so
+    // the replacement surfaces carry zero code drift. rc30 keeps anchoring at
+    // 0.3.0-rc.1; no second 0.3.0-line build input is introduced.
     id: 'carrier-neutral-v5',
     pairs: [
       { runtime: '0.3.0-rc.1', connection: '0.3.0-rc.1' },
       { runtime: '0.3.0-rc.2', connection: '0.3.0-rc.2' },
       { runtime: '0.3.0-rc.3', connection: '0.3.0-rc.3' },
+      { runtime: '0.3.0-rc.4', connection: '0.3.0-rc.4' },
     ],
     hostAdapter: 'carrier-neutral-030',
     clientVariant: 'rc30',
