@@ -4,6 +4,13 @@
 逐版列出面向使用者的变更及当时兼容的 DSH 版本对；白名单之外的版本对插件**自动休眠**，官方行为分毫不变
 （详见 [README · 兼容版本与 profile](./README.md#兼容版本与-profile)）。
 
+## [0.5.7] - 2026-12-24
+
+- 新增 DSH `0.3.0-rc.5` 支持：`npm run audit-candidate` 机械判级 RE-PUBLISH（退出码 0），按快速通道收编为 `carrier-neutral-v5` 第五个 pair——8 个锚点包（基准 0.3.0-rc.4）差异全部落在 package.json/README/docs（`dsh-invariants` 两侧均未发布延续），替换面零代码漂移；上游源码比对（`dsh-v0.3.0-rc.4...rc.5` 共 7 commits，改动面 ui-tool/webworker-runtime 测试 fixture/e2e 测试）与本插件替换面挂点零交集，见 docs/COMPATIBILITY.md §5.26
+- 测试：登记表追加 `*-rc305` 真实 npm fixture 别名；`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.3.0-rc.5（full active checklist + `/connect` 无交换端点 + 无 recovery global + 同代际跨 patch 混合双向 dormant）
+- 实机验证：本轮完成源码审计级 + 真实 npm fixture 组合测试级；宿主 0.3.0-rc.5 实机 active checklist 待宿主升级轮补做后回填 §5.26 与 dsh-m verified（022 纪律：verified 未经实测不填）
+- 兼容 DSH：`0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`
+
 ## [0.5.6] - 2026-12-18
 
 - 新增 DSH `0.3.0-rc.4` 支持：`npm run audit-candidate` 机械判级 RE-PUBLISH（退出码 0），按快速通道收编为 `carrier-neutral-v5` 第四个 pair——8 个锚点包（基准 0.3.0-rc.3）差异全部落在 package.json/README/docs（`dsh-invariants` 两侧均未发布延续），替换面零代码漂移；随包 upgrade-guide 无 v0.3.0-rc.4 目录（docs 滞后一版发布形态，与 RE-PUBLISH 判级互证），见 docs/COMPATIBILITY.md §5.25

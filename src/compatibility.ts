@@ -305,12 +305,23 @@ export const COMPATIBILITY_PROFILES = [
     // differences only, with invariants still unpublished on both sides, so
     // the replacement surfaces carry zero code drift. rc30 keeps anchoring at
     // 0.3.0-rc.1; no second 0.3.0-line build input is introduced.
+    //
+    // 0.3.0-rc.5 joined this generation after a per-file tarball audit
+    // (§5.26): the mechanical grader returned RE-PUBLISH (exit 0) again —
+    // every anchor package (benchmark 0.3.0-rc.4) ships package.json/README/
+    // docs differences only, with invariants still unpublished on both sides.
+    // The upstream source compare (dsh-v0.3.0-rc.4...rc.5) touches ui-tool,
+    // a webworker-runtime test fixture and an e2e preview test only — none of
+    // them on the replacement surfaces (webServer inject, webserver/
+    // index-inject, attachments inject). rc30 keeps anchoring at 0.3.0-rc.1;
+    // no second 0.3.0-line build input is introduced.
     id: 'carrier-neutral-v5',
     pairs: [
       { runtime: '0.3.0-rc.1', connection: '0.3.0-rc.1' },
       { runtime: '0.3.0-rc.2', connection: '0.3.0-rc.2' },
       { runtime: '0.3.0-rc.3', connection: '0.3.0-rc.3' },
       { runtime: '0.3.0-rc.4', connection: '0.3.0-rc.4' },
+      { runtime: '0.3.0-rc.5', connection: '0.3.0-rc.5' },
     ],
     hostAdapter: 'carrier-neutral-030',
     clientVariant: 'rc30',

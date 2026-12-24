@@ -748,6 +748,20 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 
 第 6 条（真实 DSH 0.3.0-rc.4 宿主 active checklist）：已在 2026-12-18 的 DSH Web `0.3.0-rc.4` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.3 → rc.4 升级；插件 0.5.6 先行装机、随宿主重启生效）通过：BrowserAuth 替换横幅恰 1、无 token `GET /` 200（应用壳 `__DSH_BOOT__` release={version:"0.3.0-rc.4",commit:"63fc956"}）、`/connect` 404（无交换端点）、`skipping profile bundle` 唯一条为第三方 dsh-ops engines 守卫拒载（与本插件无关，journal 原文 Exact-version exemption: not active）、幂等守卫横幅不重复与 login-fence takeover 注册/首次放行（`/auth/verify`）自证日志全出；入口 B 域名链 `/` 303、`/auth/login` 200、`/verify` 303。dsh-m verified 回填随本轮 docs commit 后办理（022 纪律：verified 只记实测，本轮实测已齐）。
 
+### 5.26 审计记录：`0.3.0-rc.5` 加入 `carrier-neutral-v5`（2026-12-24）
+
+结论：**`0.3.0-rc.5` 经机械判级 RE-PUBLISH（退出码 0）直接满足 §5.1 第 1–3 条，作为第五个 pair 加入 `carrier-neutral-v5`**，未新增 adapter/client variant（rc30 继续锚定 0.3.0-rc.1）。本轮为 v5 代际第二个「机械判级 RE-PUBLISH 快速通道收编」的轮次：审计脚本对全部 8 个锚点包（基准显式取 `0.3.0-rc.4`）逐字节比对，差异全部落在 package.json/README/docs——`dsh-client-connection`、`dsh-host-webserver`、`dsh-scope`、`dsh-host-frontend-static`、`dsh-app-boot`、`dsh-web-app` 与 `dsh` runtime 本体均仅清单/文档差异，`dsh-invariants` 两侧均未发布（该线停更延续）——替换面零代码漂移。
+
+上游源码比对互证：`dsh-v0.3.0-rc.4...dsh-v0.3.0-rc.5` 共 7 commits（实质 4 笔：pwsh 执行期容忍省略 description（PR #11015）、ui-tool shell result 转后台 job 文案、2 笔测试/快照对齐；其余为 monorepo 版本 bump），代码改动仅落在 `packages/client/ui-tool`（terminal-card-model.ts、bash-sample.tsx、terminal-card.client.spec.tsx）、`packages/experimental/webworker-runtime` 测试 fixture 与 `apps/web/tests/preview-boot.e2e.ts`——与本插件的替换面挂点（`inject = ['webServer']`、`webserver/index-inject` 事件、`inject(['attachments'])`）零交集，零代码适配判定成立。
+
+审计方法：`npm run audit-candidate -- 0.3.0-rc.5 --base 0.3.0-rc.4 --force`（2026-12-24，退出码 0；rc.5 已先入白名单，故基准显式指定并 --force 复算，逐包判级输出与 §5.25 同形态）。第 4–5 条由本轮测试满足：
+
+- gate 探针/profile 解析：`0.3.0-rc.5` 精确对正例；同代际跨 patch 混合负例（`0.3.0-rc.4` ↔ `0.3.0-rc.5` 双向）由 fixture 登记表相邻对循环自动覆盖（必须 dormant）。
+- 真实 npm fixture：登记表追加 `*-rc305` 别名（真实 0.3.0-rc.5 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 rc.5（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + evil host 403 + 同代际跨 patch 混合双向 dormant + 跨代际 dormant）。
+- `tests/manifest.test.mjs`：rc305 保持 fixture-only 别名（registry 循环自动覆盖）。
+
+第 6 条（真实 DSH 0.3.0-rc.5 宿主 active checklist）：待宿主升级轮补做后回填本条与 §6（0.5.6 轮先例：先发版收编、宿主升级后 docs commit 补实机证据；022 纪律：verified 只记实测）。
+
 ## 6. 当前验证状态
 
 已通过：
@@ -777,6 +791,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 0.3.0-rc.2 真实 npm package carrier-neutral-v5 composition（§5.23：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.3 真实 npm package carrier-neutral-v5 composition（§5.24：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.4 真实 npm package carrier-neutral-v5 composition（§5.25：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
+- 0.3.0-rc.5 真实 npm package carrier-neutral-v5 composition（§5.26：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 真实 DSH `0.3.0-rc.4` 宿主 active checklist（2026-12-18，Host A pnpm runtime 形态，§5.25 第 6 条：横幅恰 1、无 token `GET /` 200、`/connect` 404、登录链通）。
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed
