@@ -760,7 +760,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 真实 npm fixture：登记表追加 `*-rc305` 别名（真实 0.3.0-rc.5 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 rc.5（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + evil host 403 + 同代际跨 patch 混合双向 dormant + 跨代际 dormant）。
 - `tests/manifest.test.mjs`：rc305 保持 fixture-only 别名（registry 循环自动覆盖）。
 
-第 6 条（真实 DSH 0.3.0-rc.5 宿主 active checklist）：待宿主升级轮补做后回填本条与 §6（0.5.6 轮先例：先发版收编、宿主升级后 docs commit 补实机证据；022 纪律：verified 只记实测）。
+第 6 条（真实 DSH 0.3.0-rc.5 宿主 active checklist）：已在 2026-12-24 的 DSH Web `0.3.0-rc.5` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.4 → rc.5 升级；插件 0.5.7 先行发版装机、随宿主 systemd 分离式重启生效）通过：BrowserAuth 替换横幅幂等守卫自证不重复（journal「duplicate activation suppressed」=1，信息级）、无 token `GET /` 200（应用壳 `__DSH_BOOT__` release={version:"0.3.0-rc.5",commit:"2166715"}）、`/connect` 404（无交换端点）、login-fence takeover 注册（trustedHosts=2）与首次放行（`/auth/verify`）双日志全出；入口 B 域名链 `/` 303、`/auth/login` 200、`/verify` 303。宿主本轮 `dsh-upgrade-gate --checklist` PASS（core 6 + index 42）。基线注记：journal `skipping profile bundle`=0——第三方 dsh-ops 已升 0.5.11 兼容版，不再 engines 拒载（§5.25 时代 skipping=1 形态消失，属宿主侧第三方层变化，与本插件无关）。dsh-m verified 回填随本条 docs commit 后办理（022 纪律：verified 只记实测，本轮实测已齐）。
 
 ## 6. 当前验证状态
 
