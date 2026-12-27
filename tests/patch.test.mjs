@@ -11,6 +11,8 @@ import {
   GATE_ROW_ALLOWED_EXPRESSION,
   GATE_ROW_ALLOWED_EXPRESSION_V4,
   GATE_ROW_ALLOWED_EXPRESSION_V5,
+  GATE_ROW_ALLOWED_EXPRESSION_V6,
+  GATE_ROW_ALLOWED_EXPRESSION_TOKEN,
 } from '../lib/gate.js'
 import { writeGateFixtures, dispatchingResolveSync } from './helpers/gate-fixture.mjs'
 
@@ -50,7 +52,7 @@ test('repository contains a generated cordis.patch.yml', () => {
 
 const patchList = yaml.load(readFileSync(patchPath, 'utf8'), { schema })
 
-test('patch list has exactly three rows', () => {
+test('patch list has exactly three rows (official patch, insert block, token gate)', () => {
   assert.equal(Array.isArray(patchList), true)
   assert.equal(patchList.length, 3)
 })
@@ -63,23 +65,24 @@ test('row 1 patches the official connection row with the probe expression and no
   assert.deepEqual(row1.disabled, { __jsExpr: GATE_PROBE_EXPRESSION })
 })
 
-test('row 3 disables the official authentication-token row with the v5 row-binding expression', () => {
-  // 0.5.1 收编：disabled 表达式与 trusted-connection-030 行绑定同一常量（不加
-  // 否定）——Replacement 激活 ⇔ 官方 token 行禁用；休眠 ⇒ 官方行保持 enabled。
+test('row 3 disables the official authentication-token row with the v5∪v6 row-binding expression', () => {
+  // 0.5.1 收编、0.6.0 扩 v6：disabled 表达式与 v5|v6 两代插入行绑定同源的并集
+  // 常量（不加否定）——Replacement 激活 ⇔ 官方 token 行禁用；休眠 ⇒ 官方行
+  // 保持 enabled。
   const row3 = patchList[2]
   assert.deepEqual(Object.keys(row3).sort(), ['disabled', 'id', 'name'])
   assert.equal(row3.id, 'authentication-token')
   assert.equal(row3.name, '@deepseek-ai/dsh-host-authentication-token')
-  assert.deepEqual(row3.disabled, { __jsExpr: GATE_ROW_ALLOWED_EXPRESSION_V5 })
+  assert.deepEqual(row3.disabled, { __jsExpr: GATE_ROW_ALLOWED_EXPRESSION_TOKEN })
 })
 
-test('row 2 inserts three generation-partitioned plugin rows with negated row gates', () => {
+test('row 2 inserts four generation-partitioned plugin rows with negated row gates', () => {
   const [, row2] = patchList
   assert.equal(Array.isArray(row2.insert), true)
-  // §5.9/§5.20：≤0.2.0 行（webRuntime）+ 0.2.1+ 行（webStartup）+ 0.3.0+ 行
-  // （webStartup，仅绑定 v5），id 集合互斥。
-  assert.equal(row2.insert.length, 3)
-  const [legacyRow, v4Row, v5Row] = row2.insert
+  // §5.9/§5.20/§5.27：≤0.2.0 行（webRuntime）+ 0.2.1+ 行（webStartup）+ 0.3.0+ 行
+  // （webStartup，仅绑定 v5）+ 0.4.0+ 行（webStartup，仅绑定 v6），id 集合互斥。
+  assert.equal(row2.insert.length, 4)
+  const [legacyRow, v4Row, v5Row, v6Row] = row2.insert
   assert.equal(legacyRow.id, 'trusted-connection')
   assert.equal(legacyRow.name, '@iasiv5/dsh-skip-browser-auth')
   assert.deepEqual(legacyRow.inject, ['webRuntime'])
@@ -107,6 +110,17 @@ test('row 2 inserts three generation-partitioned plugin rows with negated row ga
     trustedHosts: { __jsExpr: 'ctx.webStartup.trustedHosts' },
     compatibilityProfile: { __jsExpr: GATE_PROFILE_EXPRESSION },
   })
+  assert.equal(v6Row.id, 'trusted-connection-040')
+  assert.equal(v6Row.name, '@iasiv5/dsh-skip-browser-auth')
+  // 官方 0.4.0 connection 行逐字段未变（仍 inject webStartup、读
+  // ctx.webStartup.trustedHosts），因此 040 行注入面与 030 行逐字一致；
+  // 代际区分只落在行绑定表达式（§5.27）。
+  assert.deepEqual(v6Row.inject, ['webStartup'])
+  assert.deepEqual(v6Row.disabled, { __jsExpr: `!(${GATE_ROW_ALLOWED_EXPRESSION_V6})` })
+  assert.deepEqual(v6Row.config, {
+    trustedHosts: { __jsExpr: 'ctx.webStartup.trustedHosts' },
+    compatibilityProfile: { __jsExpr: GATE_PROFILE_EXPRESSION },
+  })
 })
 
 test('generation partition: on a 0.2.1 pair only the webStartup row activates (and vice versa)', async (t) => {
@@ -121,8 +135,9 @@ test('generation partition: on a 0.2.1 pair only the webStartup row activates (a
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[0].disabled.__jsExpr), true)
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[1].disabled.__jsExpr), false)
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[1].config.compatibilityProfile.__jsExpr), 'carrier-neutral-v4')
-  // v5 行在 v4 pair 上必须拒绝（绑定集合互斥）。
+  // v5 行与 v6 行在 v4 pair 上必须拒绝（绑定集合互斥）。
   assert.equal(evaluateWith(v4Ctx, patchList[1].insert[2].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v4Ctx, patchList[1].insert[3].disabled.__jsExpr), true)
   // 官方 authentication-token 行在 v4 pair 上保持 enabled（Replacement 休眠 ⇒
   // 不禁官方行，fail-closed）。
   assert.equal(evaluateWith(v4Ctx, patchList[2].disabled.__jsExpr), false)
@@ -135,6 +150,7 @@ test('generation partition: on a 0.2.1 pair only the webStartup row activates (a
   assert.equal(evaluateWith(v3Ctx, patchList[1].insert[0].disabled.__jsExpr), false)
   assert.equal(evaluateWith(v3Ctx, patchList[1].insert[1].disabled.__jsExpr), true)
   assert.equal(evaluateWith(v3Ctx, patchList[1].insert[2].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v3Ctx, patchList[1].insert[3].disabled.__jsExpr), true)
 })
 
 test('generation partition: on a 0.3.0 pair only the trusted-connection-030 row activates', async (t) => {
@@ -150,8 +166,28 @@ test('generation partition: on a 0.3.0 pair only the trusted-connection-030 row 
   assert.equal(evaluateWith(v5Ctx, patchList[1].insert[1].disabled.__jsExpr), true)
   assert.equal(evaluateWith(v5Ctx, patchList[1].insert[2].disabled.__jsExpr), false)
   assert.equal(evaluateWith(v5Ctx, patchList[1].insert[2].config.compatibilityProfile.__jsExpr), 'carrier-neutral-v5')
+  // 040 行在 v5 pair 上必须拒绝（绑定集合互斥）。
+  assert.equal(evaluateWith(v5Ctx, patchList[1].insert[3].disabled.__jsExpr), true)
   // 官方 authentication-token 行随 Replacement 激活被禁用（唯一权威语义）。
   assert.equal(evaluateWith(v5Ctx, patchList[2].disabled.__jsExpr), true)
+})
+
+test('generation partition: on a 0.4.0 pair only the trusted-connection-040 row activates', async (t) => {
+  const v6 = await writeGateFixtures(t, {
+    runtimeVersion: '0.4.0-rc.1',
+    connectionVersion: '0.4.0-rc.1',
+  })
+  const official = { options: { id: 'connection', name: CONNECTION_PACKAGE }, disabled: true }
+  const v6Ctx = activeRowCtx(official, v6.urls)
+  // 官方行被 v6 探针禁用；legacy/021/030 行绑定拒绝、040 行绑定放行、config 读 webStartup。
+  assert.equal(evaluateWith(v6Ctx, patchList[0].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v6Ctx, patchList[1].insert[0].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v6Ctx, patchList[1].insert[1].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v6Ctx, patchList[1].insert[2].disabled.__jsExpr), true)
+  assert.equal(evaluateWith(v6Ctx, patchList[1].insert[3].disabled.__jsExpr), false)
+  assert.equal(evaluateWith(v6Ctx, patchList[1].insert[3].config.compatibilityProfile.__jsExpr), 'carrier-neutral-v6')
+  // 官方 authentication-token 行随 v6 Replacement 激活被禁用（唯一权威语义）。
+  assert.equal(evaluateWith(v6Ctx, patchList[2].disabled.__jsExpr), true)
 })
 
 test('active composition: the two rows evaluate exclusively (official disabled, plugin enabled)', async (t) => {

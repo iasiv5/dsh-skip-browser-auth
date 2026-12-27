@@ -11,6 +11,7 @@ import { compose, rawRequest } from '../helpers/compose.mjs'
 import { VERSION_FIXTURES, loadFixtureModules } from '../fixtures/registry.mjs'
 import { GENERATION_CHECKLISTS } from '../helpers/generation-checklists.mjs'
 import { loadRc30CordisModules } from '../helpers/rc30-cordis.mjs'
+import { loadRc40CordisModules } from '../helpers/rc40-cordis.mjs'
 
 const JSON_ENVELOPE = JSON.stringify({ type: 'client-request', rpcId: 'probe', method: 'session.list', payload: {} })
 const OFFICIAL_401 = 'dsh web authentication required; reopen the URL printed by dsh web.\n'
@@ -29,7 +30,7 @@ const ROWS_V1 = [
 
 // ── 白名单版本激活块 × 1 ─────────────────────────────────────────────────────
 /** patch 三行互斥：本代插件行之外的全部行 id。 */
-const ALL_TRUSTED_ROW_IDS = ['trusted-connection', 'trusted-connection-021', 'trusted-connection-030']
+const ALL_TRUSTED_ROW_IDS = ['trusted-connection', 'trusted-connection-021', 'trusted-connection-030', 'trusted-connection-040']
 
 for (const entry of VERSION_FIXTURES) {
   const checklist = GENERATION_CHECKLISTS[entry.profileId]
@@ -58,6 +59,11 @@ for (const entry of VERSION_FIXTURES) {
       // loadFixtureModules 安装 rc30 解析钩子，确保 *-rc301 绑定到 cordis-rc30。
       if (entry.profileId === 'carrier-neutral-v5') {
         options.cordisModules = await loadRc30CordisModules()
+      }
+      // v6（0.4.0）宿主捆绑 cordis 4.3.0 三件套（§5.27 别名双轨）；先于
+      // loadFixtureModules 安装 rc40 解析钩子，确保 *-rc401 绑定到 cordis-rc40。
+      if (entry.profileId === 'carrier-neutral-v6') {
+        options.cordisModules = await loadRc40CordisModules()
       }
       if (entry.aliases !== null) {
         options.modules = await loadFixtureModules(entry)

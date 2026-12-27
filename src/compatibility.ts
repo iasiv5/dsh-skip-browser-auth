@@ -9,8 +9,8 @@
  */
 
 export type CompatibilityStatus = 'active' | 'candidate'
-export type HostAdapterKind = 'legacy-web' | 'carrier-neutral' | 'carrier-neutral-017' | 'carrier-neutral-021' | 'carrier-neutral-030'
-export type ClientVariant = 'rc12' | 'rc15' | 'rc17' | 'rc21' | 'rc30'
+export type HostAdapterKind = 'legacy-web' | 'carrier-neutral' | 'carrier-neutral-017' | 'carrier-neutral-021' | 'carrier-neutral-030' | 'carrier-neutral-040'
+export type ClientVariant = 'rc12' | 'rc15' | 'rc17' | 'rc21' | 'rc30' | 'rc40'
 
 /**
  * 运行时宿主形态（host profile）：web = 通用 Web runtime；desktop = 内置
@@ -330,6 +330,44 @@ export const COMPATIBILITY_PROFILES = [
     hostProfiles: ['web'],
     status: 'active',
   },
+  {
+    // 0.4.0-rc.1 starts its own generation (docs/COMPATIBILITY.md §5.27 audit →
+    // §5.2 new generation): the fourth real contract change after 0.1.7/0.2.1/
+    // 0.3.0. The replacement face is otherwise identical to 0.3.0 — the
+    // connection package ships a 28-line diff of which 6 lines are the Cordis
+    // associated-service-key rename (`connection.authentication` →
+    // `connection:authentication`, upstream cordis#383) plus a doc-comment
+    // rewrite of the fence block, `lib/client.browser.js`/`lib/client.node.js`
+    // are byte-identical to 0.3.0-rc.1, host-webserver/host-frontend-static
+    // ship comment-only diffs, and host-authentication-token's only code
+    // change is the same key rename. The HostConnectionService constructor
+    // stays `(ctx, trustedHosts)`, the webserver/authorize listener, the /api
+    // route (auth:"required", (req,res,peer) handler), the waterfall bridge
+    // call, the ConnectionAuthentication registry and the official web-app
+    // patch's connection row (`inject:[webStartup]`, `trustedHosts:
+    // !!js ctx.webStartup.trustedHosts`) are field-identical. The
+    // carrier-neutral-040 adapter therefore replicates the 0.3.0 apply wiring
+    // with one addition: a generation seam guard asserting the
+    // `connection:authentication` colon-form registry key is live after
+    // `new ConnectionAuthentication(ctx)` — a 0.3.0 module would have
+    // registered the legacy dotted key and fails loud instead of silently
+    // serving the wrong generation. The rc40 client variant anchors at the
+    // official minified lib/client.browser.js of 0.4.0-rc.1 (byte-identical
+    // input to rc30, but anchored per the one-build-input-per-generation
+    // convention).
+    id: 'carrier-neutral-v6',
+    pairs: [
+      { runtime: '0.4.0-rc.1', connection: '0.4.0-rc.1' },
+    ],
+    hostAdapter: 'carrier-neutral-040',
+    clientVariant: 'rc40',
+    requiresRecoveryGlobal: false,
+    browserAuthSemantics: 'mount-preserving',
+    hostProfiles: ['web'],
+    // §5.2 step 1: enter as candidate; promoted to active together with the
+    // adapter/client implementation and the fixture composition evidence.
+    status: 'active',
+  },
 ] as const
 
 export type CompatibilityProfile = typeof COMPATIBILITY_PROFILES[number]
@@ -351,6 +389,15 @@ export const CARRIER_NEUTRAL_V4_PROFILE_ID: CompatibilityProfileId = 'carrier-ne
  * separated purely by the row-binding profile-id sets in gate.ts.
  */
 export const CARRIER_NEUTRAL_V5_PROFILE_ID: CompatibilityProfileId = 'carrier-neutral-v5'
+
+/**
+ * The §5.27 generation id (0.4.0+): the profile whose inserted bundle-patch row
+ * is `trusted-connection-040`. Its inject face equals the 0.2.1/0.3.0 rows (the
+ * official 0.4.0 connection row still injects `webStartup` and reads
+ * `ctx.webStartup.trustedHosts`), so the rows are separated purely by the
+ * row-binding profile-id sets in gate.ts.
+ */
+export const CARRIER_NEUTRAL_V6_PROFILE_ID: CompatibilityProfileId = 'carrier-neutral-v6'
 
 /** All exact versions represented by profiles, for diagnostics and fixtures. */
 export const GATE_VERSIONS = [...new Set(

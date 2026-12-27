@@ -47,6 +47,17 @@ const VARIANTS = [
     specifier: 'dsh-client-connection-rc30/package.json',
     clientFile: 'lib/client.browser.js',
   },
+  {
+    // 0.4.0-rc.1 的 lib/client.browser.js 与 0.3.0-rc.1 字节一致（§5.27 审计：
+    // 关联服务键迁移只落在 host 半区 lib/index.js，client bundle 零漂移），
+    // 提取与 anchor 检查同 minified 分支。rc40 仍独立锚定 0.4.0-rc.1 的
+    // client.browser.js——一代际一个构建输入，防上游在 0.4.0 线内重打包时
+    // v5/v6 变体静默分叉。
+    profileId: 'carrier-neutral-v6',
+    label: 'rc40',
+    specifier: 'dsh-client-connection-rc40/package.json',
+    clientFile: 'lib/client.browser.js',
+  },
 ]
 
 function countOccurrences(text, needle) {

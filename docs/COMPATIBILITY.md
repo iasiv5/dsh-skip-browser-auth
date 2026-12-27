@@ -762,6 +762,26 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 
 第 6 条（真实 DSH 0.3.0-rc.5 宿主 active checklist）：已在 2026-12-24 的 DSH Web `0.3.0-rc.5` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.4 → rc.5 升级；插件 0.5.7 先行发版装机、随宿主 systemd 分离式重启生效）通过：BrowserAuth 替换横幅幂等守卫自证不重复（journal「duplicate activation suppressed」=1，信息级）、无 token `GET /` 200（应用壳 `__DSH_BOOT__` release={version:"0.3.0-rc.5",commit:"2166715"}）、`/connect` 404（无交换端点）、login-fence takeover 注册（trustedHosts=2）与首次放行（`/auth/verify`）双日志全出；入口 B 域名链 `/` 303、`/auth/login` 200、`/verify` 303。宿主本轮 `dsh-upgrade-gate --checklist` PASS（core 6 + index 42）。基线注记：journal `skipping profile bundle`=0——第三方 dsh-ops 已升 0.5.11 兼容版，不再 engines 拒载（§5.25 时代 skipping=1 形态消失，属宿主侧第三方层变化，与本插件无关）。dsh-m verified 回填随本条 docs commit 后办理（022 纪律：verified 只记实测，本轮实测已齐）。
 
+### 5.27 收编记录：新增 `carrier-neutral-v6` 代际服务 `0.4.0-rc.1`（2026-12-27）
+
+结论：**`0.4.0-rc.1` 经机械判级 CONTRACT-CHANGED（`npm run audit-candidate -- 0.4.0-rc.1 --base 0.3.0-rc.5 --force`）＋四面人工源码级审计，按 §5.2 新增第六代 `carrier-neutral-v6`（host adapter `carrier-neutral-040`、client variant `rc40`），首个 pair 即 `0.4.0-rc.1`**。判级阻断块全部人工定性为非替换面或正是新代际成立理由：
+
+- `@deepseek-ai/dsh-client-connection`（替换对象本体）：`lib/index.js` 全部差异 28 行——其中 6 行是 Cordis 关联服务键迁移（`connection.authentication` → `connection:authentication`，上游 cordiverse/cordis#383：`ConnectionAuthentication` 以 `super(ctx, "connection:authentication")` 注册、`HostConnectionService` 构造器 L372 改读冒号键、官方 apply 的 `ctx.inject(["connection:authentication"], …)` 同键），其余为 `isTrustedRequest` 栅栏块的 JSDoc 注释改写（语义指向不变）；**`lib/client.browser.js` 与 `lib/client.node.js` 对 0.3.0-rc.1 字节一致**。替换面逐项核同一致：`HostConnectionService` 构造器仍 `(ctx, trustedHosts)`、`webserver/authorize` listener（isTrustedRequest 栅栏 → authentication.authenticate 管道）、`ConnectionAuthentication.register(provider)` registry、`/api` route（`kind:"prefix"`/`auth:"required"`/`(req,res,peer)` handler）、`waterfall("connection/request", …)` bridge 调用、`admit()`/`isTrustedRequest()`/`createSharedFetchHandler`/`requestBodyMode`/owner 形 `register(owner, channel, handler)` 全部在位；`authorizeConnect`/`requestRejection` 仍缺席（0.2.x 代际守卫延续）。
+- `@deepseek-ai/dsh-host-webserver` / `@deepseek-ai/dsh-host-frontend-static`：`lib/index.js` 非注释代码行差异为 0（纯 JSDoc 压缩改写）；scope 仅 sourcemap。
+- `@deepseek-ai/dsh-host-authentication-token`（官方 BrowserAuth 本体，跳过对象）：唯一代码差异即同款键迁移 1 处；token 清理 listener / entry-url listener 形态未变（040 adapter 照 030 复刻）。
+- `@deepseek-ai/dsh-web-app`：主 patch 差异全部落在 session-search（新增 `session-search-sqlite` 行）/telemetry（runtimeVersion 表达式）/`ui-code-viewer` 新行等无关行，**`connection` 行（`id/name/inject:[webStartup]/trustedHosts: !!js ctx.webStartup.trustedHosts`）与 `authentication-token` 行逐字段一致**——v6 插入行注入面与 030 行逐字一致，代际区分只落在行绑定集合。
+- `@deepseek-ai/dsh-app-boot` / runtime 本体：gate resolver 的 `resolveSync` seam 经审计脚本 loader seam 抽查逐行一致（5 个 chunk 重命名对全部通过）；runtime 差异为 chunk 重命名 + `docs/upgrade-guide/v0.4.0-alpha.*` 资产（大版本线功能演进，非替换面）。
+
+adapter 实现要点（`src/adapters/carrier-neutral-040.ts`）：复刻 030 全流程（webserver/authorize 接管划界、ConnectionAuthentication 先 provide、trusted-network credential provider、owner 形 register 绑定、token 清理与 entry-url listener），唯一新增代际守卫——`new ConnectionAuthentication(ctx)` 后断言 `ctx["connection:authentication"]` 冒号键在位（0.3.0 模块注册点号键，误路由即 fail loud，绝不静默跨代际）；rc40 client variant 独立锚定 0.4.0-rc.1 的 minified `lib/client.browser.js`（与 rc30 字节同源，一代际一个构建输入）。bundle patch 第四行 `trusted-connection-040`（行绑定仅 carrier-neutral-v6，四行互斥），官方 `authentication-token` 行禁用绑定扩为 v5∪v6 并集常量。
+
+第 4–5 条由本轮测试满足：
+
+- gate 探针/profile 解析：`0.4.0-rc.1` 精确对正例；跨代际混合负例（`0.3.0-rc.5` ↔ `0.4.0-rc.1` 双向）由 fixture 登记表相邻对循环自动覆盖（必须 dormant）。
+- 真实 npm fixture：登记表追加 `*-rc401` 别名（真实 0.4.0-rc.1 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.4.0-rc.1（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + 跨代际混合双向 dormant）；v6 组合经 `helpers/rc40-cordis.mjs` 切换宿主同版本 cordis 4.3.0 / loader 1.3.0 / include 1.3.0 三件套（别名 devDep `cordis-rc40`/`loader-rc40`/`include-rc40`）。
+- `tests/manifest.test.mjs`：rc401 保持 fixture-only 别名（registry 循环自动覆盖）。
+
+第 6 条（真实 DSH 0.4.0-rc.1 宿主 active checklist）：**待宿主升级轮补做后回填本节**（022 纪律：dsh-m verified 未经实测不填）。
+
 ## 6. 当前验证状态
 
 已通过：
@@ -792,6 +812,7 @@ trusted-connection-030 (@iasiv5/dsh-skip-browser-auth): Error: service "connecti
 - 0.3.0-rc.3 真实 npm package carrier-neutral-v5 composition（§5.24：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.4 真实 npm package carrier-neutral-v5 composition（§5.25：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.5 真实 npm package carrier-neutral-v5 composition（§5.26：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
+- 0.4.0-rc.1 真实 npm package carrier-neutral-v6 composition（§5.27：full active checklist、`/connect` 无交换端点（404）、无 recovery global、跨代际混合双向 dormant、行代际四分区、npm flat 布局、宿主同版本 cordis 4.3.0 组合）
 - 真实 DSH `0.3.0-rc.4` 宿主 active checklist（2026-12-18，Host A pnpm runtime 形态，§5.25 第 6 条：横幅恰 1、无 token `GET /` 200、`/connect` 404、登录链通）。
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed

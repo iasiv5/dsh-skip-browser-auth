@@ -31,6 +31,7 @@ import { createCarrierNeutralRuntime } from './adapters/carrier-neutral.js'
 import { createCarrierNeutral017Runtime } from './adapters/carrier-neutral-017.js'
 import { createCarrierNeutral021Runtime } from './adapters/carrier-neutral-021.js'
 import { createCarrierNeutral030Runtime } from './adapters/carrier-neutral-030.js'
+import { createCarrierNeutral040Runtime } from './adapters/carrier-neutral-040.js'
 import type { HostRuntime } from './adapters/types.js'
 import { assertTrustedAuthority } from './trust-fence.js'
 import { createTrustedAuth } from './trusted-auth.js'
@@ -63,14 +64,15 @@ const WHITELIST_TEXT = `[${GATE_VERSIONS.map((version) => `'${version}'`).join('
  * （2026-12-14 实机 journal 病根）。本表是 carrier-neutral-030 的激活幂等守卫：
  * check-and-set 在 apply 的同步段完成（先于第一个 await，消除双 apply 交错竞态），
  * fiber dispose 经 effect 清键，允许同 root 后续 apply（行停用后重启）正常激活。
- * 仅 v5 读/写：早期代际 adapter 不 provide 任何 Service（0.2.x 宿主无实机触发
- * 通道，按 0.5.1 范围裁决不扩大）；desktop 休眠路径早于守卫返回，不受影响。
+ * v5（0.5.1）与 v6（0.6.0，0.4.0 宿主的 cordis 4.3.0 provide 语义同 4.2.0）读/写：
+ * 早期代际 adapter 不 provide 任何 Service（0.2.x 宿主无实机触发通道，按 0.5.1
+ * 范围裁决不扩大）；desktop 休眠路径早于守卫返回，不受影响。
  */
 const ACTIVE_V5_ACTIVATION_ROOTS = new WeakSet<object>()
 /** cordis 4.2.0 root-context symbol（公开静态属性 `Context.root` 的注册名）。 */
 const CORDIS_ROOT_KEY = Symbol.for('cordis.root')
 /** 重复激活跳过的固定通知（可 grep；横幅仍恰 1，由第一通道输出）。 */
-const DUPLICATE_SUPPRESSED_NOTICE = '@iasiv5/dsh-skip-browser-auth: trusted-network replacement is already active in this process; duplicate activation suppressed (cordis 4.2.0 provides "connection.authentication" root-wide; a second provide would fail the registering entry).'
+const DUPLICATE_SUPPRESSED_NOTICE = '@iasiv5/dsh-skip-browser-auth: trusted-network replacement is already active in this process; duplicate activation suppressed (cordis 4.2.0+/4.3.0 provides the connection:authentication registry root-wide; a second provide would fail the registering entry).'
 
 function assertImageBodyCapacity(ctx: Context, maxRequestBodyBytes: number): void {
   const attachments = (ctx.get as (name: string) => unknown)('attachments') as
@@ -248,6 +250,8 @@ function createHostRuntime(profile: CompatibilityProfile, input: Parameters<type
       return createCarrierNeutral021Runtime(input)
     case 'carrier-neutral-030':
       return createCarrierNeutral030Runtime(input)
+    case 'carrier-neutral-040':
+      return createCarrierNeutral040Runtime(input)
     default:
       throw new Error('@iasiv5/dsh-skip-browser-auth: unsupported host adapter')
   }
@@ -280,12 +284,15 @@ export async function apply(ctx: Context, config?: TrustedConnectionConfig): Pro
 
   const profile = assertGateBackstop(ctx, config?.compatibilityProfile) ?? directProfile(config?.compatibilityProfile)
 
-  // 激活幂等守卫（0.5.1，仅 carrier-neutral-030；语义见 ACTIVE_V5_ACTIVATION_ROOTS）：
-  // 同 root 已有激活态时零副作用跳过——横幅、路由、trusted provider 由第一通道
-  // 维持，对外行为语义不变。check-and-set 必须在本同步段完成（先于下方 await）。
+  // 激活幂等守卫（0.5.1，carrier-neutral-030；0.6.0 起扩至 carrier-neutral-040：
+  // 0.4.0 宿主捆绑 cordis 4.3.0，Service provide store 仍是 root 级 isolate key
+  // 索引，同 root 重复 provide connection:authentication 同样直接 throw）；
+  // 语义见 ACTIVE_V5_ACTIVATION_ROOTS：同 root 已有激活态时零副作用跳过——横幅、
+  // 路由、trusted provider 由第一通道维持，对外行为语义不变。check-and-set 必须
+  // 在本同步段完成（先于下方 await）。
   const rootContext = (ctx as unknown as Record<symbol, unknown>)[CORDIS_ROOT_KEY]
   let v5ActivationMarked: object | undefined
-  if (profile.hostAdapter === 'carrier-neutral-030' && rootContext instanceof Object) {
+  if ((profile.hostAdapter === 'carrier-neutral-030' || profile.hostAdapter === 'carrier-neutral-040') && rootContext instanceof Object) {
     if (ACTIVE_V5_ACTIVATION_ROOTS.has(rootContext)) {
       console.warn(DUPLICATE_SUPPRESSED_NOTICE)
       return

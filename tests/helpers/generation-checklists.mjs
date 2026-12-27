@@ -55,4 +55,18 @@ export const GENERATION_CHECKLISTS = {
     fetchPeer: true,
     connectRoute: false,
   },
+  'carrier-neutral-v6': {
+    // 0.4.0：替换面与 v5 逐字段同构（§5.27——唯一实质差异是 cordis 关联服务键
+    // 冒号迁移，落在被替换包内代码，组合级行为面不变）；/connect 仍迁出
+    // （connectRoute=false）、无 recovery global、行 id 升为 trusted-connection-040。
+    // 宿主捆绑 cordis 4.3.0 / loader 1.3.0 / include 1.3.0，组合按别名双轨切换
+    // （helpers/rc40-cordis.mjs）。
+    indexMarker: /carrier-neutral-v6/,
+    trustedRowId: 'trusted-connection-040',
+    service: 'webStartup',
+    waterfall: true,
+    rpcPeer: true,
+    fetchPeer: true,
+    connectRoute: false,
+  },
 }

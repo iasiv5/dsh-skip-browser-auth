@@ -71,6 +71,7 @@ import {
   ACTIVE_COMPATIBILITY_PROFILE_IDS,
   CARRIER_NEUTRAL_V4_PROFILE_ID,
   CARRIER_NEUTRAL_V5_PROFILE_ID,
+  CARRIER_NEUTRAL_V6_PROFILE_ID,
   GATE_PROFILE_TABLE,
   type CompatibilityProfileId,
   type HostProfile,
@@ -148,8 +149,24 @@ export const GATE_ROW_ALLOWED_EXPRESSION = rowAllowedExpressionSource([
 export const GATE_ROW_ALLOWED_EXPRESSION_V4 = rowAllowedExpressionSource([CARRIER_NEUTRAL_V4_PROFILE_ID])
 /** 0.3.0+ 代际（carrier-neutral-v5）的行绑定（trusted-connection-030 行）：仅 v5。
  *  注入面与 0.2.1 行相同（官方 0.3.0 connection 行仍 inject webStartup），行与行
- *  的区分只落在绑定集合上——三个集合互斥由 patch/gate 测试锁定。 */
+ *  的区分只落在绑定集合上——四个集合互斥由 patch/gate 测试锁定。 */
 export const GATE_ROW_ALLOWED_EXPRESSION_V5 = rowAllowedExpressionSource([CARRIER_NEUTRAL_V5_PROFILE_ID])
+/** 0.4.0+ 代际（carrier-neutral-v6）的行绑定（trusted-connection-040 行）：仅 v6。
+ *  注入面与 0.3.0 行相同（官方 0.4.0 connection 行仍 inject webStartup——§5.27
+ *  审计实证），行与行的区分只落在绑定集合上。 */
+export const GATE_ROW_ALLOWED_EXPRESSION_V6 = rowAllowedExpressionSource([CARRIER_NEUTRAL_V6_PROFILE_ID])
+/**
+ * authentication-token 行的禁用绑定（0.5.1 收编、0.6.0 扩 v6）：Replacement 激活 ⇔ 官方
+ * BrowserAuth 行禁用，该同态在 v5（0.3.0 线）与 v6（0.4.0 线）两个代际上都
+ * 成立——两线宿主的 web-app patch 都在 connection 行后挂官方
+ * authentication-token 行（§5.20/§5.27）。绑定集合 = v5 ∪ v6；行绑定
+ * 逐 profile 互斥（V5/V6 表达式各自仅认自己的代际），本集合只用于这一条
+ * 官方行禁用，不与任何插入行共用。
+ */
+export const GATE_ROW_ALLOWED_EXPRESSION_TOKEN = rowAllowedExpressionSource([
+  CARRIER_NEUTRAL_V5_PROFILE_ID,
+  CARRIER_NEUTRAL_V6_PROFILE_ID,
+])
 
 /**
  * Evaluate the activation probe against a loader context scope.

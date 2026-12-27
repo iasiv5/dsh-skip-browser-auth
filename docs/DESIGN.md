@@ -15,6 +15,7 @@
 | `carrier-neutral-v3` | `0.1.7-rc.1` + `0.1.7-rc.1`；`0.1.7-rc.2` + `0.1.7-rc.2`；`0.2.0-rc.1` + `0.2.0-rc.1`；`0.2.0-rc.2` + `0.2.0-rc.2` | carrier-neutral-017：admit()/OperatorPeer + `connection/request` waterfall + mount-preserving BrowserAuth | rc17 官方 client | ✅ active（真实 npm fixture 组合覆盖全部 pair + 2026-09-26 本机 0.1.7-rc.2 实机 checklist + 回滚演练，见下文与 COMPATIBILITY.md §5.4/§5.5/§5.6/§5.7。rc.1/rc.2/0.2.0-rc.1/rc.2 在插件契约面逐字节一致，审计见 §5.5/§5.6/§5.7） |
 | `carrier-neutral-v4` | `0.2.1-rc.1` + `0.2.1-rc.1`；`0.2.1-rc.2` + `0.2.1-rc.2`；`0.2.1-rc.3` + `0.2.1-rc.3`；`0.2.1-rc.4` + `0.2.1-rc.4`；`0.2.1-rc.5` + `0.2.1-rc.5`；`0.2.2-rc.1` + `0.2.2-rc.1`；`0.2.2-rc.2` + `0.2.2-rc.2`；`0.2.2-rc.3` + `0.2.2-rc.3`；`0.2.2-rc.4` + `0.2.2-rc.4`；`0.2.2-rc.5` + `0.2.2-rc.5` | carrier-neutral-021：Peer/principal 准入 + `admission.peer` 透传 bridge + `/connect` 交换通道 + webStartup 信任来源 | rc21 官方 browser client | ✅ active（§5.8 契约审计定谳新代际；真实 npm fixture 组合见 §5.9/§5.10/§5.11/§5.12/§5.13/§5.14/§5.15/§5.16/§5.17/§5.18；2026-11-19 实机 checklist 已过：BrowserAuth 横幅恰一次 + 无 token GET / 200 + skipping=0） |
 | `carrier-neutral-v5` | `0.3.0-rc.1` + `0.3.0-rc.1`；`0.3.0-rc.2` + `0.3.0-rc.2`；`0.3.0-rc.3` + `0.3.0-rc.3`；`0.3.0-rc.4` + `0.3.0-rc.4`；`0.3.0-rc.5` + `0.3.0-rc.5` | carrier-neutral-030：0.3.0 BrowserAuth 外迁重构适配——`ConnectionAuthentication` 注册表 + 二参 `HostConnectionService` + `webserver/authorize` listener + `auth:"required"` `/api` route（peer 由 webserver 管道传入）；trusted-network credential provider 替代 cookie provider；`/connect`/`authorizeIndex`/`recovery` global 已随 BrowserAuth 迁出（不复刻、不注入） | rc30 官方 browser client（minified 形态，无 `__DSH_CONNECTION_RECOVERY__` 消费） | ✅ active（§5.19 四面源码审计定谳新代际；真实 npm fixture 组合见 §5.20/§5.23；实机 checklist 待宿主升级后回填） |
+| `carrier-neutral-v6` | `0.4.0-rc.1` + `0.4.0-rc.1` | carrier-neutral-040：0.4.0 关联服务键迁移适配——官方 apply/`HostConnectionService`/`webserver/authorize`/`auth:"required"` route 与 0.3.0 逐字段一致，adapter 复刻 030 全流程 + 冒号键（`connection:authentication`，cordis#383）形态代际守卫；trusted-network credential provider 替代 cookie provider；`?token=` 303 清理与 entry-url 贡献照 030 复刻 | rc40 官方 browser client（minified 形态，与 rc30 字节同源、独立锚定 0.4.0-rc.1） | ✅ active（§5.27 四面源码审计 + 真实 npm fixture 组合；实机 checklist 待宿主升级后回填） |
 | — | 混合版本、未知版本、未实现 profile | — | — | 😴 dormant |
 
 以下组合不得激活：
@@ -147,6 +148,7 @@ sudo systemctl restart deepseek-harness.service
 | 0.1.7 pair + `carrier-neutral-v3` | `disabled: true` | `disabled: false` | carrier-neutral-017 runtime、admit()/OperatorPeer、`connection/request` waterfall、mount-preserving token 清理（303 `./`）、rc17 client、固定 warning |
 | 0.2.1 pair + `carrier-neutral-v4` | `disabled: true` | `disabled: false`（`trusted-connection-021` 行；`trusted-connection`/`trusted-connection-030` 行恒 dormant） | carrier-neutral-021 runtime、Peer/principal 准入、`admission.peer` 透传 bridge、`/connect` 交换通道（302 `./api/remote.mux`）、webStartup 信任来源、mount-preserving token 清理、rc21 client、固定 warning |
 | 0.3.0 pair + `carrier-neutral-v5` | `disabled: true` | `disabled: false`（`trusted-connection-030` 行；`trusted-connection`/`trusted-connection-021` 行恒 dormant） | carrier-neutral-030 runtime、`connection.authentication` trusted provider（官方 authorize listener 栅栏照常）、`auth:"required"` `/api` route（peer 由 webserver 管道传入）、webStartup 信任来源、mount-preserving token 清理（303 `./`，无 cookie）、entry-url 贡献（trusted URL）、rc30 client（无 recovery global）、固定 warning |
+| 0.4.0 pair + `carrier-neutral-v6` | `disabled: true` | `disabled: false`（`trusted-connection-040` 行；`trusted-connection`/`trusted-connection-021`/`trusted-connection-030` 行恒 dormant） | carrier-neutral-040 runtime、`connection:authentication` trusted provider（官方 authorize listener 栅栏照常）、`auth:"required"` `/api` route（peer 由 webserver 管道传入）、webStartup 信任来源、mount-preserving token 清理（303 `./`，无 cookie）、entry-url 贡献（trusted URL）、rc40 client（无 recovery global）、固定 warning |
 | 0.1.2 runtime + 0.1.5 connection | 活跃 | dormant | 官方行为，不提供替代服务 |
 | 0.1.5 runtime + 0.1.2 connection | 活跃 | dormant | 官方行为，不提供替代服务 |
 | 0.1.5 ↔ 0.1.7/0.2.0 任一方向混合、0.1.7-rc.1 ↔ 0.1.7-rc.2 跨 patch 混合、0.1.7 ↔ 0.2.0-rc.1 跨 minor 混合 | 活跃 | dormant | 官方行为，不提供替代服务 |
@@ -165,6 +167,8 @@ sudo systemctl restart deepseek-harness.service
 | 0.3.0-rc.2 ↔ 0.3.0-rc.3 跨 patch 混合（同代际：§5.24） | 活跃 | dormant | 官方行为，不提供替代服务 |
 | 0.3.0-rc.3 ↔ 0.3.0-rc.4 跨 patch 混合（同代际：§5.25） | 活跃 | dormant | 官方行为，不提供替代服务 |
 | 0.3.0-rc.4 ↔ 0.3.0-rc.5 跨 patch 混合（同代际：§5.26） | 活跃 | dormant | 官方行为，不提供替代服务 |
+| 0.3.0-rc.5 ↔ 0.4.0-rc.1 任一方向混合（跨代际：§5.27 真实契约变化） | 活跃 | dormant | 官方行为，不提供替代服务 |
+| 0.4.0-rc.1 runtime + 0.4.0-rc.1 connection 之外的 0.4.0 线组合（未知/混合） | 活跃 | dormant | 官方行为分毫不变 |
 | 未知版本对 | 活跃 | dormant | 官方行为分毫不变 |
 | active pair + runtime/manifest drift | 不稳定 | backstop fail loud | 不创建服务、不注册 route、不输出 active warning |
 | active pair + 官方行 name mismatch | 活跃 | dormant | patch name guard 防止冲突 |

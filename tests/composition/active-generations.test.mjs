@@ -12,6 +12,7 @@ import { compose, rawRequest } from '../helpers/compose.mjs'
 import { VERSION_FIXTURES, FIXTURE_ENTRIES, loadFixtureModules } from '../fixtures/registry.mjs'
 import { GENERATION_CHECKLISTS } from '../helpers/generation-checklists.mjs'
 import { loadRc30CordisModules } from '../helpers/rc30-cordis.mjs'
+import { loadRc40CordisModules } from '../helpers/rc40-cordis.mjs'
 import { COMPATIBILITY_PROFILES } from '../../lib/gate.js'
 
 const JSON_ENVELOPE = JSON.stringify({
@@ -62,9 +63,9 @@ function makeProbe() {
   return { name, plugin, state }
 }
 
-/** 本代插件行之外的全部插件行 id（patch 三行互斥：任何代际上其它两行都 dormant）。 */
+/** 本代插件行之外的全部插件行 id（patch 四行互斥：任何代际上其它三行都 dormant）。 */
 function otherTrustedRowIds(trustedRowId) {
-  return ['trusted-connection', 'trusted-connection-021', 'trusted-connection-030'].filter((id) => id !== trustedRowId)
+  return ['trusted-connection', 'trusted-connection-021', 'trusted-connection-030', 'trusted-connection-040'].filter((id) => id !== trustedRowId)
 }
 
 // ── active 全链路（9 个别名版本 × 1）────────────────────────────────────────
@@ -82,6 +83,9 @@ for (const entry of FIXTURE_ENTRIES) {
     : { webRuntime: { lanAddresses: [], trustedHosts: ['app.internal'] } }
   const rc30Runtime = entry.profileId === 'carrier-neutral-v5'
     ? await loadRc30CordisModules()
+    : undefined
+  const rc40Runtime = entry.profileId === 'carrier-neutral-v6'
+    ? await loadRc40CordisModules()
     : undefined
 
   test(`${entry.version} ${entry.profileId}: active host, client marker, admission, RPC and Fetch route${checklist.connectRoute ? ', /connect' : ''}`, async (t) => {
