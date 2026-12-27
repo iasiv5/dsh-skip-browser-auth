@@ -780,7 +780,7 @@ adapter 实现要点（`src/adapters/carrier-neutral-040.ts`）：复刻 030 全
 - 真实 npm fixture：登记表追加 `*-rc401` 别名（真实 0.4.0-rc.1 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.4.0-rc.1（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + 跨代际混合双向 dormant）；v6 组合经 `helpers/rc40-cordis.mjs` 切换宿主同版本 cordis 4.3.0 / loader 1.3.0 / include 1.3.0 三件套（别名 devDep `cordis-rc40`/`loader-rc40`/`include-rc40`）。
 - `tests/manifest.test.mjs`：rc401 保持 fixture-only 别名（registry 循环自动覆盖）。
 
-第 6 条（真实 DSH 0.4.0-rc.1 宿主 active checklist）：**待宿主升级轮补做后回填本节**（022 纪律：dsh-m verified 未经实测不填）。
+第 6 条（真实 DSH 0.4.0-rc.1 宿主 active checklist）：已在 2026-12-27 的 DSH Web `0.4.0-rc.1` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.5 → 0.4.0-rc.1 升级；插件 0.6.0 于升级前先行装机，随宿主 systemd 分离式重启生效）通过：BrowserAuth 横幅恰 1（journal `BrowserAuth has been skipped`=1）、无 token `GET /` 200、`/connect` 404（无交换端点）、login-fence takeover 注册与首次放行（`/auth/verify`）双日志全出、幂等守卫抑制行在场（cordis 4.3.0 root-wide provide 语义同 4.2.0）；宿主升级前同插件版本曾在 `0.3.0-rc.5` 宿主上以 v5 代际激活（pair 表向后兼容实测：takeover registered + skipped 横幅 + 幂等守卫行全出，compatibility.js 白名单 rc.5 对 ×3 与 rc.1 对 ×4 并存在位）——022 纪律：dsh-m verified 随本条实测回填 0.4.0-rc.1。
 
 ## 6. 当前验证状态
 
