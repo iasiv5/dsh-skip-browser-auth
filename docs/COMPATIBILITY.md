@@ -792,7 +792,7 @@ adapter 实现要点（`src/adapters/carrier-neutral-040.ts`）：复刻 030 全
 - 真实 npm fixture：登记表追加 `*-rc402` 别名（真实 0.4.0-rc.2 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.4.0-rc.2（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + 同代际跨 patch 混合双向 dormant + 跨代际 dormant；v6 组合经 `helpers/rc40-cordis.mjs` 使用宿主同版本 cordis 4.3.0 三件套）。
 - `tests/manifest.test.mjs`：rc402 保持 fixture-only 别名（registry 循环自动覆盖）。
 
-第 6 条（真实 DSH 0.4.0-rc.2 宿主 active checklist）：待宿主升级轮补做后回填本条与 §6（022 纪律：verified 只记实测）。
+第 6 条（真实 DSH 0.4.0-rc.2 宿主 active checklist）：已在 2026-12-30 的 DSH Web `0.4.0-rc.2` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.4.0-rc.1 → 0.4.0-rc.2 升级；插件 0.6.1 于升级前先行装机，随宿主 systemd 分离式重启生效）通过：BrowserAuth 横幅恰 1（journal `BrowserAuth has been skipped`=1）、无 token `GET /` 200（本机与入口 B 双通道）、`/connect` 404（无交换端点，v6 基线延续）、login-fence takeover 注册与首次放行（`/auth/verify`，入口 B `/verify`=303 双日志全出）、幂等守卫抑制行在场（cordis 4.3.0 root-wide provide 语义）；入口 B 三探针 `/`=303、`/auth/login`=200、`/verify`=303 全对 baseline。宿主升级前同插件版本曾在 `0.4.0-rc.1` 宿主上以 v6 代际激活（pair 表向后兼容实测延续）——022 纪律：dsh-m verified 随本条实测回填 0.4.0-rc.2。
 
 ## 6. 当前验证状态
 
@@ -826,6 +826,7 @@ adapter 实现要点（`src/adapters/carrier-neutral-040.ts`）：复刻 030 全
 - 0.3.0-rc.5 真实 npm package carrier-neutral-v5 composition（§5.26：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.4.0-rc.1 真实 npm package carrier-neutral-v6 composition（§5.27：full active checklist、`/connect` 无交换端点（404）、无 recovery global、跨代际混合双向 dormant、行代际四分区、npm flat 布局、宿主同版本 cordis 4.3.0 组合）
 - 0.4.0-rc.2 真实 npm package carrier-neutral-v6 composition（§5.28：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际四分区、npm flat 布局、宿主同版本 cordis 4.3.0 组合）
+- 真实 DSH `0.4.0-rc.2` 宿主 active checklist（2026-12-30，Host A pnpm runtime 形态，§5.28 第 6 条：横幅恰 1、无 token `GET /` 200、`/connect` 404、takeover 注册+首次放行 /auth/verify、入口 B 三探针 303/200/303 全对）
 - 真实 DSH `0.3.0-rc.4` 宿主 active checklist（2026-12-18，Host A pnpm runtime 形态，§5.25 第 6 条：横幅恰 1、无 token `GET /` 200、`/connect` 404、登录链通）。
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed
