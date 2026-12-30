@@ -248,6 +248,16 @@ export const VERSION_FIXTURES = [
       webServer: 'webserver-rc401',
     },
   },
+  {
+    version: '0.4.0-rc.2',
+    profileId: 'carrier-neutral-v6',
+    aliasSuffix: 'rc402',
+    aliases: {
+      connection: 'dsh-client-connection-rc402',
+      frontendStatic: 'frontend-static-rc402',
+      webServer: 'webserver-rc402',
+    },
+  },
 ]
 
 /**
