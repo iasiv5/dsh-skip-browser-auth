@@ -355,9 +355,21 @@ export const COMPATIBILITY_PROFILES = [
     // official minified lib/client.browser.js of 0.4.0-rc.1 (byte-identical
     // input to rc30, but anchored per the one-build-input-per-generation
     // convention).
+    //
+    // 0.4.0-rc.2 joined this generation after a per-file tarball audit
+    // (§5.28): the mechanical grader returned REPUBLISH-WITH-REVIEW (exit 0)
+    // against 0.4.0-rc.1 — six anchor packages (client-connection,
+    // host-webserver, scope, host-frontend-static, app-boot, web-app) ship
+    // package.json/README/docs differences only (client-connection lib/
+    // index.js, client.browser.js, client.node.js are byte-identical),
+    // invariants stays unpublished on both sides, and the runtime package
+    // carries 0 code file diffs (only adding docs/upgrade-guide/v0.4.0-rc.2/
+    // new-text-file-permissions/ markdown guides). rc40 keeps anchoring at
+    // 0.4.0-rc.1; no second 0.4.0-line build input is introduced.
     id: 'carrier-neutral-v6',
     pairs: [
       { runtime: '0.4.0-rc.1', connection: '0.4.0-rc.1' },
+      { runtime: '0.4.0-rc.2', connection: '0.4.0-rc.2' },
     ],
     hostAdapter: 'carrier-neutral-040',
     clientVariant: 'rc40',

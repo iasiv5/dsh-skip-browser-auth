@@ -4,6 +4,13 @@
 逐版列出面向使用者的变更及当时兼容的 DSH 版本对；白名单之外的版本对插件**自动休眠**，官方行为分毫不变
 （详见 [README · 兼容版本与 profile](./README.md#兼容版本与-profile)）。
 
+## [0.6.1] - 2026-12-30
+
+- 新增 DSH `0.4.0-rc.2` 支持：`npm run audit-candidate` 机械判级 REPUBLISH-WITH-REVIEW（退出码 0），按快速通道收编为 `carrier-neutral-v6` 第二个 pair——`dsh-client-connection`、`dsh-host-webserver`、`dsh-scope`、`dsh-host-frontend-static`、`dsh-app-boot`、`dsh-web-app` 六包仅 package.json/README/docs 差异（`dsh-client-connection` `lib/index.js`/`lib/client.browser.js`/`lib/client.node.js` 逐字节一致），`dsh-invariants` 两侧未发布延续，`@deepseek-ai/dsh` runtime 本体代码差异 0 个文件（唯一新增为 `docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/` 升级指南文档），替换面零代码漂移，见 docs/COMPATIBILITY.md §5.28
+- 测试：登记表追加 `*-rc402` 真实 npm fixture 别名；`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.4.0-rc.2（full active checklist + `/connect` 无交换端点 + 无 recovery global + 同代际跨 patch 混合双向 dormant + 宿主同版本 cordis 4.3.0 组合）
+- 实机验证：本轮完成 tarball 逐字节审计级 + 真实 npm fixture 组合测试级；宿主 0.4.0-rc.2 实机 active checklist 待宿主升级轮补做后回填 §5.28 与 dsh-m verified（022 纪律：verified 未经实测不填）
+- 兼容 DSH：`0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.1`、`0.4.0-rc.2`
+
 ## [0.6.0] - 2026-12-27
 
 - 新增 DSH `0.4.0-rc.1` 支持：`npm run audit-candidate` 机械判级 CONTRACT-CHANGED（阻断块人工定性：runtime 差异为 chunk 重命名 + v0.4.0-alpha 线 upgrade-guide 资产，loader seam `resolveSync` 逐行一致），按 §5.2 新增第六代 `carrier-neutral-v6`（host adapter `carrier-neutral-040`、client variant `rc40`）——替换面唯一实质差异是 Cordis 关联服务键迁移（`connection.authentication` → `connection:authentication`，上游 cordis#383）：`ConnectionAuthentication` 注册、`HostConnectionService` 构造器读取与官方 apply inject 同键迁移，构造器 `(ctx, trustedHosts)`、`webserver/authorize` listener、`auth:"required"` `/api` route、waterfall bridge、官方 web-app patch connection 行（`inject:[webStartup]`）逐字段未变；client bundle（`lib/client.browser.js`）与 0.3.0-rc.1 字节一致、webserver/frontend-static 代码零漂移、authentication-token 仅同款键迁移，见 docs/COMPATIBILITY.md §5.27

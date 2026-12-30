@@ -782,6 +782,18 @@ adapter 实现要点（`src/adapters/carrier-neutral-040.ts`）：复刻 030 全
 
 第 6 条（真实 DSH 0.4.0-rc.1 宿主 active checklist）：已在 2026-12-27 的 DSH Web `0.4.0-rc.1` 宿主（Host A pnpm runtime 形态，宿主当日完成 0.3.0-rc.5 → 0.4.0-rc.1 升级；插件 0.6.0 于升级前先行装机，随宿主 systemd 分离式重启生效）通过：BrowserAuth 横幅恰 1（journal `BrowserAuth has been skipped`=1）、无 token `GET /` 200、`/connect` 404（无交换端点）、login-fence takeover 注册与首次放行（`/auth/verify`）双日志全出、幂等守卫抑制行在场（cordis 4.3.0 root-wide provide 语义同 4.2.0）；宿主升级前同插件版本曾在 `0.3.0-rc.5` 宿主上以 v5 代际激活（pair 表向后兼容实测：takeover registered + skipped 横幅 + 幂等守卫行全出，compatibility.js 白名单 rc.5 对 ×3 与 rc.1 对 ×4 并存在位）——022 纪律：dsh-m verified 随本条实测回填 0.4.0-rc.1。
 
+### 5.28 审计记录：`0.4.0-rc.2` 加入 `carrier-neutral-v6`（2026-12-30）
+
+结论：**`0.4.0-rc.2` 经机械判级 REPUBLISH-WITH-REVIEW（退出码 0）直接满足 §5.1 第 1–3 条，作为第二个 pair 加入 `carrier-neutral-v6`**，未新增 adapter/client variant（rc40 继续锚定 0.4.0-rc.1）。审计脚本对全部 8 个锚点包（基准自动取 `0.4.0-rc.1`）逐字节比对：`dsh-client-connection`、`dsh-host-webserver`、`dsh-scope`、`dsh-host-frontend-static`、`dsh-app-boot`、`dsh-web-app` 六包均仅 `package.json`/README/docs 差异（其中 `dsh-client-connection` 仅 `package.json` 差异，`lib/index.js`、`lib/client.browser.js`、`lib/client.node.js` 逐字节一致），`dsh-invariants` 两侧均未发布（该线停更延续），`@deepseek-ai/dsh` runtime 本体代码差异 0 个文件（唯一新增文件为 `docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/guide.md` 与 `guide.zh.md`，以及 `docs/upgrade-guide/README.md` 与 `package.json` 更新，与本插件替换面零交集）。
+
+审计方法：`npm run audit-candidate -- 0.4.0-rc.2`（2026-12-30，退出码 0）＋ `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-client-connection` 双版本 tarball 解包 `diff -rq` 与 `md5sum` 交叉验证（`lib/index.js` `c03928deeecefb792a44e79aef6ceca7`、`lib/client.browser.js` `43dc2db4e2ad2f81d3564ec96a49a023`、`lib/client.node.js` `8ed4e01ece92e67c4e771c93fdb1d2fe`，两侧逐字节一致）。第 4–5 条由本轮测试满足：
+
+- gate 探针/profile 解析：`0.4.0-rc.2` 精确对正例；同代际跨 patch 混合负例（`0.4.0-rc.1` ↔ `0.4.0-rc.2` 双向）由 fixture 登记表相邻对循环自动覆盖（必须 dormant）。
+- 真实 npm fixture：登记表追加 `*-rc402` 别名（真实 0.4.0-rc.2 包），`active-generations` / `npm-flat-generations` 循环套件自动扩展到 0.4.0-rc.2（full active checklist + `/connect` 无交换端点（404）+ 无 recovery global + 同代际跨 patch 混合双向 dormant + 跨代际 dormant；v6 组合经 `helpers/rc40-cordis.mjs` 使用宿主同版本 cordis 4.3.0 三件套）。
+- `tests/manifest.test.mjs`：rc402 保持 fixture-only 别名（registry 循环自动覆盖）。
+
+第 6 条（真实 DSH 0.4.0-rc.2 宿主 active checklist）：待宿主升级轮补做后回填本条与 §6（022 纪律：verified 只记实测）。
+
 ## 6. 当前验证状态
 
 已通过：
@@ -813,6 +825,7 @@ adapter 实现要点（`src/adapters/carrier-neutral-040.ts`）：复刻 030 全
 - 0.3.0-rc.4 真实 npm package carrier-neutral-v5 composition（§5.25：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.3.0-rc.5 真实 npm package carrier-neutral-v5 composition（§5.26：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际三分区、npm flat 布局、宿主同版本 cordis 4.2.0 组合）
 - 0.4.0-rc.1 真实 npm package carrier-neutral-v6 composition（§5.27：full active checklist、`/connect` 无交换端点（404）、无 recovery global、跨代际混合双向 dormant、行代际四分区、npm flat 布局、宿主同版本 cordis 4.3.0 组合）
+- 0.4.0-rc.2 真实 npm package carrier-neutral-v6 composition（§5.28：full active checklist、`/connect` 无交换端点（404）、无 recovery global、同代际跨 patch 混合双向 dormant、跨代际混合双向 dormant、行代际四分区、npm flat 布局、宿主同版本 cordis 4.3.0 组合）
 - 真实 DSH `0.3.0-rc.4` 宿主 active checklist（2026-12-18，Host A pnpm runtime 形态，§5.25 第 6 条：横幅恰 1、无 token `GET /` 200、`/connect` 404、登录链通）。
 - rc2 dormant 基线
 - 三个官方 client factory materialization 和 unknown profile fail-closed

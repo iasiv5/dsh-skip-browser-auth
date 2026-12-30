@@ -3,13 +3,13 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/iasiv5/dsh-skip-browser-auth/ci.yml?branch=main&label=CI)](https://github.com/iasiv5/dsh-skip-browser-auth/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@iasiv5/dsh-skip-browser-auth?label=npm)](https://www.npmjs.com/package/@iasiv5/dsh-skip-browser-auth)
 [![License](https://img.shields.io/github/license/iasiv5/dsh-skip-browser-auth?label=License)](./LICENSE)
-[![DSH Web](https://img.shields.io/badge/DSH_Web-0.1.2--rc.1_%7C_0.1.5--rc.1_%7C_0.1.5--rc.2_%7C_0.1.7--rc.1_%7C_0.1.7--rc.2_%7C_0.2.0--rc.1_%7C_0.2.0--rc.2_%7C_0.2.1--rc.1_%7C_0.2.1--rc.2_%7C_0.2.1--rc.3_%7C_0.2.1--rc.4_%7C_0.2.1--rc.5_%7C_0.2.2--rc.1_%7C_0.2.2--rc.2_%7C_0.2.2--rc.3_%7C_0.2.2--rc.4_%7C_0.2.2--rc.5_%7C_0.3.0--rc.1_%7C_0.3.0--rc.2_%7C_0.3.0--rc.3_%7C_0.3.0--rc.4_%7C_0.3.0--rc.5_%7C_0.4.0--rc.1_verified-blue)](#兼容版本)
+[![DSH Web](https://img.shields.io/badge/DSH_Web-0.1.2--rc.1_%7C_0.1.5--rc.1_%7C_0.1.5--rc.2_%7C_0.1.7--rc.1_%7C_0.1.7--rc.2_%7C_0.2.0--rc.1_%7C_0.2.0--rc.2_%7C_0.2.1--rc.1_%7C_0.2.1--rc.2_%7C_0.2.1--rc.3_%7C_0.2.1--rc.4_%7C_0.2.1--rc.5_%7C_0.2.2--rc.1_%7C_0.2.2--rc.2_%7C_0.2.2--rc.3_%7C_0.2.2--rc.4_%7C_0.2.2--rc.5_%7C_0.3.0--rc.1_%7C_0.3.0--rc.2_%7C_0.3.0--rc.3_%7C_0.3.0--rc.4_%7C_0.3.0--rc.5_%7C_0.4.0--rc.1_%7C_0.4.0--rc.2_verified-blue)](#兼容版本)
 
 个人自用的 DSH Web 插件：在已验证的 DSH compatibility profile 上自动跳过 BrowserAuth，打开 Web 地址即可直接使用，**不必每次把启动 URL 里那串随机 token 抄进浏览器**。
 
-- **精确 profile 门控**：当前支持 `0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5` 与 `0.4.0-rc.1`，按 host/client 兼容代际分组；不是把所有版本塞进同一个实现。
+- **精确 profile 门控**：当前支持 `0.1.2-rc.1`、`0.1.5-rc.1`、`0.1.5-rc.2`、`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.1` 与 `0.4.0-rc.2`，按 host/client 兼容代际分组；不是把所有版本塞进同一个实现。
 - **严格成对匹配**：runtime `@deepseek-ai/dsh` 与 `@deepseek-ai/dsh-client-connection` 必须组成已知版本对。混合版本、未知版本、profile 未实现或解析失败都会自动休眠。
-- **分代适配**：`0.1.2-rc.1` 使用 `legacy-web-v1`；`0.1.5-rc.1` 与 `0.1.5-rc.2` 使用 `carrier-neutral-v2`，包含 request body mode、RPC carrier 和对应浏览器 client variant 适配；`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1` 与 `0.2.0-rc.2` 使用 `carrier-neutral-v3`，覆盖 0.1.7 引入、0.2.0 沿用的 `admit()`/OperatorPeer 准入、`connection/request` waterfall 与 mount-preserving BrowserAuth；`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4` 与 `0.2.2-rc.5` 使用 `carrier-neutral-v4`，覆盖 0.2.1 的 Peer/principal 准入重构、`admission.peer` 透传 bridge、新 `/connect` 交换通道与 `webStartup` 信任来源（0.2.1 是真实契约变化，独立代际；rc.2/rc.3/rc.4/rc.5 为契约面等价重发布，0.2.2-rc.1 经逐维替换面审计收编、0.2.2-rc.2 经打包层审计收编、0.2.2-rc.3 经等价重发布审计收编，0.2.2-rc.4 经 REPUBLISH-WITH-REVIEW 审计收编（runtime 唯一非清单差异为流式拒答错误码说明文档，见 §5.17）、0.2.2-rc.5 经 REPUBLISH-WITH-REVIEW 审计收编（runtime 唯一非清单差异为网页搜索提供方默认值说明文档，见 §5.18），见 docs/COMPATIBILITY.md §5.8/§5.9/§5.10/§5.11/§5.12/§5.13/§5.14/§5.15/§5.16/§5.17/§5.18）；`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 与 `0.3.0-rc.5` 使用 `carrier-neutral-v5`，覆盖 0.3.0 的 BrowserAuth 外迁重构——官方把 BrowserAuth 整体迁出新插件（patch 新增 authentication-token 行，是本插件的跳过对象）、连接鉴权重构为 `connection.authentication` 可插拔注册表 + `webserver/authorize` 事件 + route 默认 `auth: "required"` 管道、`/connect` 通道与 `authorizeIndex`/`recovery` global 全部迁出 connection 包（0.3.0 是真实契约变化，独立代际；rc.2/rc.3 经逐文件人工定性收编——CUA/computer-use 功能演进、打包形态与 docs 演进，均非替换面；rc.4/rc.5 经 RE-PUBLISH 快速通道收编（8 锚点包仅清单/docs 差异），见 docs/COMPATIBILITY.md §5.19/§5.20/§5.23/§5.24/§5.25/§5.26）。`0.4.0-rc.1` 使用 `carrier-neutral-v6`，覆盖 0.4.0 的 Cordis 关联服务键迁移——`connection.authentication` 点号键改 `connection:authentication` 冒号键（上游 cordis#383；`ConnectionAuthentication` 注册、`HostConnectionService` 读取与官方 apply 的 inject 列表同键迁移），替换面其余逐字段未变：构造器 `(ctx, trustedHosts)`、`webserver/authorize` listener、`auth:"required"` route、waterfall bridge、官方 web-app patch connection 行（`inject:[webStartup]`）全部一致，client bundle（`lib/client.browser.js`）与 0.3.0-rc.1 字节一致，webserver/frontend-static 代码零漂移（0.4.0 是真实契约变化，独立代际；adapter 带冒号键形态代际守卫，0.3.0 模块误路由即 fail loud，见 docs/COMPATIBILITY.md §5.27）。
+- **分代适配**：`0.1.2-rc.1` 使用 `legacy-web-v1`；`0.1.5-rc.1` 与 `0.1.5-rc.2` 使用 `carrier-neutral-v2`，包含 request body mode、RPC carrier 和对应浏览器 client variant 适配；`0.1.7-rc.1`、`0.1.7-rc.2`、`0.2.0-rc.1` 与 `0.2.0-rc.2` 使用 `carrier-neutral-v3`，覆盖 0.1.7 引入、0.2.0 沿用的 `admit()`/OperatorPeer 准入、`connection/request` waterfall 与 mount-preserving BrowserAuth；`0.2.1-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.2`、`0.2.2-rc.3`、`0.2.2-rc.4` 与 `0.2.2-rc.5` 使用 `carrier-neutral-v4`，覆盖 0.2.1 的 Peer/principal 准入重构、`admission.peer` 透传 bridge、新 `/connect` 交换通道与 `webStartup` 信任来源（0.2.1 是真实契约变化，独立代际；rc.2/rc.3/rc.4/rc.5 为契约面等价重发布，0.2.2-rc.1 经逐维替换面审计收编、0.2.2-rc.2 经打包层审计收编、0.2.2-rc.3 经等价重发布审计收编，0.2.2-rc.4 经 REPUBLISH-WITH-REVIEW 审计收编（runtime 唯一非清单差异为流式拒答错误码说明文档，见 §5.17）、0.2.2-rc.5 经 REPUBLISH-WITH-REVIEW 审计收编（runtime 唯一非清单差异为网页搜索提供方默认值说明文档，见 §5.18），见 docs/COMPATIBILITY.md §5.8/§5.9/§5.10/§5.11/§5.12/§5.13/§5.14/§5.15/§5.16/§5.17/§5.18）；`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4` 与 `0.3.0-rc.5` 使用 `carrier-neutral-v5`，覆盖 0.3.0 的 BrowserAuth 外迁重构——官方把 BrowserAuth 整体迁出新插件（patch 新增 authentication-token 行，是本插件的跳过对象）、连接鉴权重构为 `connection.authentication` 可插拔注册表 + `webserver/authorize` 事件 + route 默认 `auth: "required"` 管道、`/connect` 通道与 `authorizeIndex`/`recovery` global 全部迁出 connection 包（0.3.0 是真实契约变化，独立代际；rc.2/rc.3 经逐文件人工定性收编——CUA/computer-use 功能演进、打包形态与 docs 演进，均非替换面；rc.4/rc.5 经 RE-PUBLISH 快速通道收编（8 锚点包仅清单/docs 差异），见 docs/COMPATIBILITY.md §5.19/§5.20/§5.23/§5.24/§5.25/§5.26）。`0.4.0-rc.1` 与 `0.4.0-rc.2` 使用 `carrier-neutral-v6`，覆盖 0.4.0 的 Cordis 关联服务键迁移——`connection.authentication` 点号键改 `connection:authentication` 冒号键（上游 cordis#383；`ConnectionAuthentication` 注册、`HostConnectionService` 读取与官方 apply 的 inject 列表同键迁移），替换面其余逐字段未变：构造器 `(ctx, trustedHosts)`、`webserver/authorize` listener、`auth:"required"` route、waterfall bridge、官方 web-app patch connection 行（`inject:[webStartup]`）全部一致，client bundle（`lib/client.browser.js`）与 0.3.0-rc.1 字节一致，webserver/frontend-static 代码零漂移（0.4.0 是真实契约变化，独立代际；adapter 带冒号键形态代际守卫，0.3.0 模块误路由即 fail loud；rc.2 经 REPUBLISH-WITH-REVIEW 快速通道收编——替换面零代码漂移，runtime 唯一新增为 `new-text-file-permissions` 升级指南文档，见 docs/COMPATIBILITY.md §5.27/§5.28）。
 - **不修改 DSH 本体与任何机制**：仅通过 DSH 官方插件 patch 机制替换 Connection 行；卸载或禁用插件并重启，即完全恢复官方行为。
 - **安全提醒**：跳过认证后，Web 对本机/可信网络内的访问不再有身份层，请勿把 DSH 端口暴露给不可信网络。
 
@@ -40,7 +40,7 @@ sudo systemctl restart deepseek-harness.service   # 按你的部署方式重启 
 - DSH 0.1.7-rc.1 / 0.1.7-rc.2 / 0.2.0-rc.1 / 0.2.0-rc.2：carrier-neutral-v3
 - DSH 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.4 / 0.2.1-rc.5 / 0.2.2-rc.1 / 0.2.2-rc.2 / 0.2.2-rc.3 / 0.2.2-rc.4 / 0.2.2-rc.5：carrier-neutral-v4
 - DSH 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 / 0.3.0-rc.4 / 0.3.0-rc.5：carrier-neutral-v5
-- DSH 0.4.0-rc.1：carrier-neutral-v6
+- DSH 0.4.0-rc.1 / 0.4.0-rc.2：carrier-neutral-v6
 其它版本或 runtime/connection 混合版本会自动休眠，不要强行处理。
 desktop 宿主一律自动休眠（多进程树判别：安装槽位/启动器 argv/宿主二进制，0.3.9 起生效），这是设计行为，不要强行处理或改代码绕过；desktop 用户请直接使用 0.3.11+（0.3.6-0.3.10 在 desktop 有已知缺陷，见 docs/COMPATIBILITY.md §7.4）。
 
@@ -49,7 +49,7 @@ desktop 宿主一律自动休眠（多进程树判别：安装槽位/启动器 a
 2. 重启 DSH Web 并轮询 http://127.0.0.1:3080 直到恢复 200
    （systemd 系统级部署：sudo systemctl restart deepseek-harness.service；
    user 级部署：systemctl --user restart dsh-web.service；端口以实际部署为准）。
-3. 若版本是 0.1.2-rc.1、0.1.5-rc.1、0.1.5-rc.2、0.1.7-rc.1、0.1.7-rc.2、0.2.0-rc.1、0.2.0-rc.2、0.2.1-rc.1、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.4、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.4、0.2.2-rc.5、0.3.0-rc.1、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5 或 0.4.0-rc.1：
+3. 若版本是 0.1.2-rc.1、0.1.5-rc.1、0.1.5-rc.2、0.1.7-rc.1、0.1.7-rc.2、0.2.0-rc.1、0.2.0-rc.2、0.2.1-rc.1、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.4、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.4、0.2.2-rc.5、0.3.0-rc.1、0.3.0-rc.2、0.3.0-rc.3、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.1 或 0.4.0-rc.2：
    确认 journal/日志中出现固定警告
    "BrowserAuth has been skipped"，并验证浏览器直接打开 Web 地址不再要求 token。
 4. 若版本不是精确白名单版本，或 profile/依赖契约不匹配：插件应自动休眠，
@@ -94,6 +94,7 @@ sudo systemctl restart deepseek-harness.service
 | `0.3.0-rc.4` + `0.3.0-rc.4` | `carrier-neutral-v5` | 同上（0.3.0-rc.4 机械判级 RE-PUBLISH、快速通道收编：8 个锚点包差异全部落在 package.json/README/docs，`dsh-invariants` 两侧均未发布延续，替换面零代码漂移） | ✅ active（npm diff 审计 + 真实 0.3.0-rc.4 fixture 测试 + 2026-12-18 `0.3.0-rc.4` 宿主实机 checklist 全过（横幅恰 1、无 token GET / 200、`/connect` 404、登录链通），见 docs/COMPATIBILITY.md §5.25） |
 | `0.3.0-rc.5` + `0.3.0-rc.5` | `carrier-neutral-v5` | 同上（0.3.0-rc.5 机械判级 RE-PUBLISH、快速通道收编：8 个锚点包差异全部落在 package.json/README/docs，`dsh-invariants` 两侧均未发布延续，替换面零代码漂移；上游源码比对 rc.4...rc.5 与替换面挂点零交集） | ✅ active（npm diff 审计 + 真实 0.3.0-rc.5 fixture 测试；宿主 0.3.0-rc.5 实机 checklist 待宿主升级轮补做，见 docs/COMPATIBILITY.md §5.26） |
 | `0.4.0-rc.1` + `0.4.0-rc.1` | `carrier-neutral-v6` | carrier-neutral-040：0.4.0 Cordis 关联服务键迁移适配（`connection:authentication` 冒号键，上游 cordis#383）——官方 apply/HostConnectionService/authorize listener/route 形态与 0.3.0 逐字段一致，adapter 复刻 030 全流程并新增冒号键形态代际守卫（0.3.0 模块误路由 fail loud）；client bundle 字节一致仍独立锚定 rc40 | ✅ active（四面源码级审计：connection 包 28 行 diff 全为键迁移+注释、webserver/frontend-static 纯注释改写、authentication-token 仅同款键迁移 + 真实 0.4.0-rc.1 fixture 组合测试，见 docs/COMPATIBILITY.md §5.27；2026-12-27 宿主 0.4.0-rc.1 实机 checklist 全过（横幅恰 1、无 token GET / 200、takeover 注册+首次放行 /auth/verify；0.3.0-rc.5 宿主上同版本以 v5 激活的向后兼容实测亦过）） |
+| `0.4.0-rc.2` + `0.4.0-rc.2` | `carrier-neutral-v6` | 同上（0.4.0-rc.2 机械判级 REPUBLISH-WITH-REVIEW、快速通道收编：connection/webserver/scope/frontend-static/app-boot/web-app 六包仅清单/docs 差异，`dsh-client-connection` `lib/` 逐字节一致，`dsh-invariants` 两侧未发布延续，runtime 代码差异 0 个文件、仅新增 `new-text-file-permissions` 升级指南文档） | ✅ active（npm diff 审计 + 真实 0.4.0-rc.2 fixture 组合测试；宿主 0.4.0-rc.2 实机 checklist 待宿主升级轮补做，见 docs/COMPATIBILITY.md §5.28） |
 | desktop profile（存在 dsh-desktop-host 的环境，任意版本对） | — | 😴 dormant-by-design：desktop 一律休眠 | dormant |
 | 其它版本或混合版本对 | — | 😴 自动休眠：官方行为分毫不变 | dormant |
 
@@ -159,6 +160,12 @@ runtime=0.3.0-rc.4 + connection=0.3.0-rc.4 → carrier-neutral-v5
 runtime=0.3.0-rc.4 + connection=0.3.0-rc.5 → dormant（同代际跨 patch 混合同样是事故形态）
 runtime=0.3.0-rc.5 + connection=0.3.0-rc.4 → dormant
 runtime=0.3.0-rc.5 + connection=0.3.0-rc.5 → carrier-neutral-v5
+runtime=0.3.0-rc.5 + connection=0.4.0-rc.1 → dormant（跨代际混合：0.4.0 是真实契约变化）
+runtime=0.4.0-rc.1 + connection=0.3.0-rc.5 → dormant
+runtime=0.4.0-rc.1 + connection=0.4.0-rc.1 → carrier-neutral-v6
+runtime=0.4.0-rc.1 + connection=0.4.0-rc.2 → dormant（同代际跨 patch 混合同样是事故形态）
+runtime=0.4.0-rc.2 + connection=0.4.0-rc.1 → dormant
+runtime=0.4.0-rc.2 + connection=0.4.0-rc.2 → carrier-neutral-v6
 runtime=0.1.7-rc.2 + connection=0.1.5-rc.2 → dormant（跨代际混合）
 ```
 
